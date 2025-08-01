@@ -1,20 +1,49 @@
+import React from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { AppNavigator } from './src/navigation/AppNavigator';
+import { SplashScreen } from './src/screens/SplashScreen';
+import { useSplashScreen } from './src/hooks/useSplashScreen';
+import { AppExpirationScreen } from './src/screens/AppExpirationScreen';
+import { EULAModal } from './src/screens/EULAModal';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
 
 export default function App() {
+  const { 
+    isLoading, 
+    showSplash, 
+    showEULA,
+    initializationStatus, 
+    appExpiration, 
+    error, 
+    hideSplash,
+    acceptEULA
+  } = useSplashScreen();
+
+  // Show splash screen while loading or if explicitly showing splash
+  if (isLoading || showSplash) {
+    return <SplashScreen onFinish={hideSplash} />;
+  }
+
+  // Show error screen if initialization failed
+  if (error) {
+    return (
+      <ErrorBoundary>
+        <AppNavigator />
+      </ErrorBoundary>
+    );
+  }
+
+  // Show expiration screen if app has expired
+  if (appExpiration?.isExpired) {
+    return <AppExpirationScreen expiration={appExpiration} />;
+  }
+
+  // Show main app
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
+    <ErrorBoundary>
+      <AppNavigator />
+      <EULAModal visible={showEULA} onAccept={acceptEULA} />
       <StatusBar style="auto" />
-    </View>
+    </ErrorBoundary>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

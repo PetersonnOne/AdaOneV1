@@ -1,0 +1,327 @@
+.privacy-controls {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.privacy-controls.loading,
+.privacy-controls.error {
+  text-align: center;
+  padding: 40px;
+  font-size: 16px;
+}
+
+.privacy-controls.error {
+  color: #dc3545;
+  background-color: #f8d7da;
+  border: 1px solid #f5c6cb;
+  border-radius: 8px;
+}
+
+.privacy-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.privacy-header h2 {
+  color: #333;
+  margin-bottom: 8px;
+}
+
+.privacy-header p {
+  color: #666;
+  margin: 0;
+}
+
+.privacy-tabs {
+  display: flex;
+  border-bottom: 2px solid #e9ecef;
+  margin-bottom: 30px;
+  gap: 4px;
+}
+
+.privacy-tabs button {
+  padding: 12px 20px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #666;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.privacy-tabs button:hover {
+  color: #007bff;
+  background-color: #f8f9fa;
+}
+
+.privacy-tabs button.active {
+  color: #007bff;
+  border-bottom-color: #007bff;
+}
+
+.privacy-section {
+  background: white;
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.privacy-section h3 {
+  margin: 0 0 20px 0;
+  color: #333;
+  font-size: 18px;
+}
+
+.settings-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+}
+
+.setting-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setting-item label {
+  font-weight: 500;
+  color: #555;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.setting-item input[type="number"],
+.setting-item select {
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.setting-item input[type="checkbox"] {
+  margin: 0;
+}
+
+.policies-list,
+.permissions-list,
+.consent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.policy-item,
+.permission-item,
+.consent-item {
+  padding: 16px;
+  border: 1px solid #e9ecef;
+  border-radius: 6px;
+  background-color: #f8f9fa;
+}
+
+.policy-info,
+.permission-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+
+.policy-info strong,
+.permission-info strong {
+  color: #333;
+  text-transform: capitalize;
+}
+
+.policy-info span,
+.permission-info span {
+  color: #666;
+  font-size: 14px;
+}
+
+.permission-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.revoke-btn {
+  padding: 6px 12px;
+  background-color: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: background-color 0.2s ease;
+}
+
+.revoke-btn:hover {
+  background-color: #c82333;
+}
+
+.consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.consent-actions button {
+  padding: 8px 16px;
+  background-color: #28a745;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.2s ease;
+}
+
+.consent-actions button:hover {
+  background-color: #218838;
+}
+
+.consent-item {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 16px;
+  align-items: center;
+}
+
+.consent-item strong {
+  color: #333;
+  text-transform: capitalize;
+}
+
+.consent-item .granted {
+  color: #28a745;
+  font-weight: 500;
+}
+
+.consent-item .revoked {
+  color: #dc3545;
+  font-weight: 500;
+}
+
+.data-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.export-btn,
+.report-btn {
+  padding: 10px 20px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.2s ease;
+}
+
+.export-btn:hover,
+.report-btn:hover {
+  background-color: #0056b3;
+}
+
+.delete-btn {
+  padding: 10px 20px;
+  background-color: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.2s ease;
+}
+
+.delete-btn:hover {
+  background-color: #c82333;
+}
+
+.delete-confirm {
+  padding: 20px;
+  background-color: #fff3cd;
+  border: 1px solid #ffeaa7;
+  border-radius: 6px;
+  margin-top: 16px;
+}
+
+.delete-confirm p {
+  margin: 0 0 16px 0;
+  color: #856404;
+  font-weight: 500;
+}
+
+.confirm-delete {
+  padding: 8px 16px;
+  background-color: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-right: 12px;
+  transition: background-color 0.2s ease;
+}
+
+.confirm-delete:hover {
+  background-color: #c82333;
+}
+
+.cancel-delete {
+  padding: 8px 16px;
+  background-color: #6c757d;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.cancel-delete:hover {
+  background-color: #545b62;
+}
+
+@media (max-width: 768px) {
+  .privacy-controls {
+    padding: 16px;
+  }
+  
+  .privacy-tabs {
+    flex-wrap: wrap;
+  }
+  
+  .privacy-tabs button {
+    flex: 1;
+    min-width: 80px;
+  }
+  
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .consent-item {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  
+  .permission-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  
+  .data-actions {
+    flex-direction: column;
+  }
+}
