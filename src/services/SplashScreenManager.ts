@@ -1,5 +1,27 @@
-import { EventEmitter } from 'events';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { initializeBundledModels } from '../utils/modelLoader';
+
+// React Native compatible EventEmitter
+class EventEmitter {
+  private events: { [key: string]: Function[] } = {};
+
+  on(event: string, listener: Function) {
+    if (!this.events[event]) {
+      this.events[event] = [];
+    }
+    this.events[event].push(listener);
+  }
+
+  off(event: string, listener: Function) {
+    if (!this.events[event]) return;
+    this.events[event] = this.events[event].filter(l => l !== listener);
+  }
+
+  emit(event: string, ...args: any[]) {
+    if (!this.events[event]) return;
+    this.events[event].forEach(listener => listener(...args));
+  }
+}
 
 export interface AppInitializationStatus {
   isFirstLaunch: boolean;
@@ -37,6 +59,9 @@ export class SplashScreenManager extends EventEmitter {
       
       // Get app version
       const appVersion = await this.getAppVersion();
+      
+      // Initialize bundled models
+      await this.initializeBundledModels();
       
       // Update last launch date
       const lastLaunchDate = new Date().toISOString();
@@ -240,59 +265,9 @@ export class SplashScreenManager extends EventEmitter {
   }
 
   private async getReliableCurrentTime(): Promise<Date> {
-    // List of reliable time providers
-    const timeProviders = [
-      'https://worldtimeapi.org/api/timezone/Etc/UTC',
-      'https://timeapi.io/api/Time/current/zone?timeZone=UTC',
-      'http://worldclockapi.com/api/json/utc/now'
-    ];
-
-    for (const provider of timeProviders) {
-      try {
-        const response = await fetch(provider, {
-          method: 'GET',
-          timeout: 5000, // 5 second timeout
-          headers: {
-            'Cache-Control': 'no-cache',
-            'Pragma': 'no-cache'
-          }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          
-          // Parse time based on provider format
-          let timeString: string;
-          if (provider.includes('worldtimeapi.org')) {
-            timeString = data.utc_datetime || data.datetime;
-          } else if (provider.includes('timeapi.io')) {
-            timeString = data.dateTime;
-          } else if (provider.includes('worldclockapi.com')) {
-            timeString = data.currentDateTime;
-          } else {
-            continue;
-          }
-
-          const internetTime = new Date(timeString);
-          
-          // Validate the time is reasonable (not too far in past/future)
-          const now = new Date();
-          const timeDiff = Math.abs(internetTime.getTime() - now.getTime());
-          const maxDiff = 24 * 60 * 60 * 1000; // 24 hours
-          
-          if (timeDiff < maxDiff) {
-            console.log(`Successfully retrieved time from ${provider}`);
-            return internetTime;
-          }
-        }
-      } catch (error) {
-        console.warn(`Failed to get time from ${provider}:`, error);
-        continue;
-      }
-    }
-
-    // If all providers fail, fall back to device time
-    console.warn('All time providers failed, using device time');
+    // For development/preview, just use device time to avoid network delays
+    // In production, you might want to implement proper time verification
+    console.log('Using device time for preview version');
     return new Date();
   }
 
@@ -316,6 +291,18 @@ export class SplashScreenManager extends EventEmitter {
     } catch (error) {
       console.error('Error resetting app data:', error);
       throw error;
+    }
+  }
+
+  private async initializeBundledModels(): Promise<void> {
+    try {
+      console.log('Initializing bundled models...');
+      await initializeBundledModels();
+      console.log('Bundled models initialized successfully');
+    } catch (error) {
+      console.error('Failed to initialize bundled models:', error);
+      // Don't throw error - app should still work without bundled models
+      // They can be downloaded later if needed
     }
   }
 }

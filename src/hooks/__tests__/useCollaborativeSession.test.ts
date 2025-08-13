@@ -1,4 +1,4 @@
-import { renderHook, act } from '@testing-library/react-hooks';
+import { renderHook, act } from '@testing-library/react-native';
 import { useCollaborativeSession } from '../useCollaborativeSession';
 import CollaborativeSessionService from '../../services/CollaborativeSessionService';
 import SessionManagementService from '../../services/SessionManagementService';

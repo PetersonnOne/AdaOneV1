@@ -1,4 +1,4 @@
-import { renderHook, act } from '@testing-library/react-hooks';
+import { renderHook, act } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { useAccessibility } from '../useAccessibility';
 import { accessibilityService } from '../../services/AccessibilityService';

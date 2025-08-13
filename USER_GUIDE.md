@@ -1,7 +1,7 @@
 # Ada One User Guide
 ## Your Personal AI Assistant Platform
 
-Welcome to **Ada One** - the revolutionary Asset-on Device AI platform powered by **EveryDay AI™**. This guide will help you get the most out of your AI assistant experience.
+Welcome to **Ada One** - the revolutionary Asset-on Device AI platform powered by **EveryDay LM™**. This guide will help you get the most out of your AI assistant experience.
 
 ---
 
@@ -337,7 +337,7 @@ We value your input! Help us improve Ada One:
 
 ## 🎉 Welcome to the Future of AI
 
-**Ada One** represents the next generation of AI assistants - personal, private, and powerful. With **EveryDay AI™** technology, you have access to sophisticated AI capabilities right on your device.
+**Ada One** represents the next generation of AI assistants - personal, private, and powerful. With **EveryDay LM™** technology, you have access to sophisticated AI capabilities right on your device.
 
 Whether you're learning something new, solving complex problems, collaborating with others, or just having a conversation, **Ada** is here to help make your experience extraordinary.
 
@@ -347,4 +347,4 @@ Whether you're learning something new, solving complex problems, collaborating w
 
 *Ada One v1.0.0-preview*  
 *© Copyright July 2025 - EveryDayGate.com*  
-*EveryDay AI™ - Asset-on Device AI Platform*
+*EveryDay LM™ - Asset-on Device AI Platform*

@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events';
-import RNFS from 'react-native-fs';
+import * as FileSystem from 'expo-file-system';
 import CryptoJS from 'crypto-js';
 import { Platform } from 'react-native';
 import P2PNetworkingService, { P2PDevice, P2PFileInfo, P2PTransferProgress } from './P2PNetworkingService';

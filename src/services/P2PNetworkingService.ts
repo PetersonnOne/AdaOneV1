@@ -1,7 +1,7 @@
 import { EventEmitter } from 'events';
 import { Platform, PermissionsAndroid, Alert } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
-import RNFS from 'react-native-fs';
+import * as FileSystem from 'expo-file-system';
 import CryptoJS from 'crypto-js';
 
 export interface P2PDevice {

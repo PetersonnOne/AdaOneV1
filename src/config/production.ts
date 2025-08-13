@@ -5,7 +5,7 @@ export const ProductionConfig = {
     version: '1.0.0-preview',
     buildNumber: '1',
     bundleId: 'com.everydaygate.adaone',
-    displayName: 'Ada One - EveryDay AI™',
+    displayName: 'Ada One - EveryDay LM™',
     description: 'Asset-on Device AI Assistant Platform',
     website: 'https://www.everydaygate.com',
     supportEmail: 'support@everydaygate.com',

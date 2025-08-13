@@ -1,0 +1,10 @@
+# Test Images Directory
+
+This directory contains sample images for testing the ExperienceAI features.
+
+## Files:
+- sample_document.jpg - A sample document image for OCR testing
+- sample_object.jpg - A sample image with objects for detection testing
+- sample_scene.jpg - A sample scene for understanding testing
+
+Note: These are placeholder files. In a real implementation, you would add actual image files here.

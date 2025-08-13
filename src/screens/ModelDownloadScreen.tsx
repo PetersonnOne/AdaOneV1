@@ -827,4 +827,7 @@ const styles = StyleSheet.create({
     color: theme.colors.text.tertiary,
     textAlign: 'center',
   },
-});
+});export {
+ ModelDownloadScreen };
+export { 
+ModelDownloadScreen };

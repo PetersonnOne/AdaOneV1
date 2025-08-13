@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import RNFS from 'react-native-fs';
+import * as FileSystem from 'expo-file-system';
 import {
   Conversation,
   Message,
@@ -54,16 +54,16 @@ class StorageServiceImpl implements StorageService {
   private readonly maxStorageSize = APP_CONFIG.TOTAL_STORAGE_LIMIT * 1024 * 1024; // Convert MB to bytes
 
   constructor() {
-    this.modelStoragePath = `${RNFS.DocumentDirectoryPath}/models`;
+    this.modelStoragePath = `${FileSystem.documentDirectory}models/`;
     this.initializeStorage();
   }
 
   private async initializeStorage(): Promise<void> {
     try {
       // Create models directory if it doesn't exist
-      const modelDirExists = await RNFS.exists(this.modelStoragePath);
-      if (!modelDirExists) {
-        await RNFS.mkdir(this.modelStoragePath);
+      const modelDirInfo = await FileSystem.getInfoAsync(this.modelStoragePath);
+      if (!modelDirInfo.exists) {
+        await FileSystem.makeDirectoryAsync(this.modelStoragePath, { intermediates: true });
       }
     } catch (error) {
       console.error('Failed to initialize storage:', error);
@@ -335,11 +335,11 @@ class StorageServiceImpl implements StorageService {
         );
       }
 
-      // Convert ArrayBuffer to base64 for React Native FS
+      // Convert ArrayBuffer to base64 for Expo FileSystem
       const uint8Array = new Uint8Array(data);
       const base64Data = Buffer.from(uint8Array).toString('base64');
       
-      await RNFS.writeFile(filePath, base64Data, 'base64');
+      await FileSystem.writeAsStringAsync(filePath, base64Data, { encoding: FileSystem.EncodingType.Base64 });
       return filePath;
     } catch (error) {
       if (error instanceof Error) {
@@ -357,14 +357,14 @@ class StorageServiceImpl implements StorageService {
 
   async loadModelFile(modelId: string): Promise<string | null> {
     try {
-      const modelFiles = await RNFS.readDir(this.modelStoragePath);
-      const modelFile = modelFiles.find(file => file.name.startsWith(`${modelId}_`));
+      const modelFiles = await FileSystem.readDirectoryAsync(this.modelStoragePath);
+      const modelFileName = modelFiles.find(fileName => fileName.startsWith(`${modelId}_`));
       
-      if (!modelFile) {
+      if (!modelFileName) {
         return null;
       }
 
-      return modelFile.path;
+      return `${this.modelStoragePath}${modelFileName}`;
     } catch (error) {
       if (error instanceof Error) {
         throw createStorageError(
@@ -381,11 +381,11 @@ class StorageServiceImpl implements StorageService {
 
   async deleteModelFile(modelId: string): Promise<void> {
     try {
-      const modelFiles = await RNFS.readDir(this.modelStoragePath);
-      const filesToDelete = modelFiles.filter(file => file.name.startsWith(`${modelId}_`));
+      const modelFiles = await FileSystem.readDirectoryAsync(this.modelStoragePath);
+      const filesToDelete = modelFiles.filter(fileName => fileName.startsWith(`${modelId}_`));
       
-      for (const file of filesToDelete) {
-        await RNFS.unlink(file.path);
+      for (const fileName of filesToDelete) {
+        await FileSystem.deleteAsync(`${this.modelStoragePath}${fileName}`);
       }
     } catch (error) {
       if (error instanceof Error) {
@@ -430,11 +430,14 @@ class StorageServiceImpl implements StorageService {
       }
 
       // Calculate model files usage
-      const modelDirExists = await RNFS.exists(this.modelStoragePath);
-      if (modelDirExists) {
-        const modelFiles = await RNFS.readDir(this.modelStoragePath);
-        for (const file of modelFiles) {
-          totalSize += file.size;
+      const modelDirInfo = await FileSystem.getInfoAsync(this.modelStoragePath);
+      if (modelDirInfo.exists) {
+        const modelFiles = await FileSystem.readDirectoryAsync(this.modelStoragePath);
+        for (const fileName of modelFiles) {
+          const fileInfo = await FileSystem.getInfoAsync(`${this.modelStoragePath}${fileName}`);
+          if (fileInfo.exists && !fileInfo.isDirectory) {
+            totalSize += fileInfo.size || 0;
+          }
         }
       }
 
@@ -451,10 +454,13 @@ class StorageServiceImpl implements StorageService {
       await AsyncStorage.removeItem(STORAGE_KEYS.PERFORMANCE_METRICS);
       
       // Clear any temporary files
-      const tempFiles = await RNFS.readDir(RNFS.CachesDirectoryPath);
-      for (const file of tempFiles) {
-        if (file.name.includes('temp') || file.name.includes('cache')) {
-          await RNFS.unlink(file.path);
+      const cacheDir = FileSystem.cacheDirectory;
+      if (cacheDir) {
+        const tempFiles = await FileSystem.readDirectoryAsync(cacheDir);
+        for (const fileName of tempFiles) {
+          if (fileName.includes('temp') || fileName.includes('cache')) {
+            await FileSystem.deleteAsync(`${cacheDir}${fileName}`);
+          }
         }
       }
     } catch (error) {

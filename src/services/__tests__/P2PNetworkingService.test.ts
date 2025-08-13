@@ -1,12 +1,12 @@
 import P2PNetworkingService, { P2PDevice, P2PFileInfo } from '../P2PNetworkingService';
 import { PermissionsAndroid, Platform } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
-import RNFS from 'react-native-fs';
+import * as FileSystem from 'expo-file-system';
 import CryptoJS from 'crypto-js';
 
 // Mock dependencies
 jest.mock('@react-native-community/netinfo');
-jest.mock('react-native-fs');
+jest.mock('expo-file-system');
 jest.mock('crypto-js');
 jest.mock('react-native', () => ({
   Platform: { OS: 'android' },

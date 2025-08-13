@@ -14,8 +14,13 @@ import { ExperienceAINiche, ExperienceAINiches } from '../../types/ExperienceAI'
 interface StickyMenuBarProps {
   onChatSelection: (niche: ChatNiche) => void;
   onExperienceAISelection: (niche: ExperienceAINiche) => void;
-  currentMode: 'chat' | 'experience' | 'collaboration';
+  currentMode: 'chat' | 'experience' | 'collaboration' | 'personas' | 'privacy';
   isCollapsed?: boolean;
+  onModeChange?: (mode: 'chat' | 'experience' | 'collaboration' | 'personas' | 'privacy') => void;
+  activePersona?: any; // AIPersona type
+  onPersonaLibraryOpen?: () => void;
+  onCollaborationOpen?: () => void;
+  onPrivacyOpen?: () => void;
 }
 
 interface ChatNiche {
@@ -84,11 +89,17 @@ const StickyMenuBar: React.FC<StickyMenuBarProps> = ({
   onExperienceAISelection,
   currentMode,
   isCollapsed = false,
+  onModeChange,
+  activePersona,
+  onPersonaLibraryOpen,
+  onCollaborationOpen,
+  onPrivacyOpen,
 }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState<'main' | 'chats' | 'experience'>('main');
+  const [activeSection, setActiveSection] = useState<'main' | 'chats' | 'experience' | 'collaboration' | 'personas' | 'privacy'>('main');
   const [dropdownAnimation] = useState(new Animated.Value(0));
   const [sectionAnimation] = useState(new Animated.Value(0));
+  const [collapseAnimation] = useState(new Animated.Value(isCollapsed ? 0 : 1));
 
   const toggleDropdown = () => {
     const toValue = isDropdownOpen ? 0 : 1;
@@ -105,10 +116,17 @@ const StickyMenuBar: React.FC<StickyMenuBarProps> = ({
     }
   };
 
-  const navigateToSection = (section: 'chats' | 'experience') => {
+  const navigateToSection = (section: 'chats' | 'experience' | 'collaboration' | 'personas' | 'privacy') => {
     setActiveSection(section);
+    let translateValue = 0;
+    if (section === 'chats') translateValue = -1;
+    else if (section === 'experience') translateValue = 1;
+    else if (section === 'collaboration') translateValue = 2;
+    else if (section === 'personas') translateValue = 3;
+    else if (section === 'privacy') translateValue = 4;
+    
     Animated.timing(sectionAnimation, {
-      toValue: section === 'chats' ? -1 : 1,
+      toValue: translateValue,
       duration: 250,
       useNativeDriver: true,
     }).start();
@@ -125,17 +143,38 @@ const StickyMenuBar: React.FC<StickyMenuBarProps> = ({
 
   const dropdownHeight = dropdownAnimation.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, 400],
+    outputRange: [0, 450], // Increased height to accommodate 5 sections
   });
 
   const sectionTranslateX = sectionAnimation.interpolate({
-    inputRange: [-1, 0, 1],
-    outputRange: [-Dimensions.get('window').width, 0, Dimensions.get('window').width],
+    inputRange: [-1, 0, 1, 2, 3, 4],
+    outputRange: [
+      -Dimensions.get('window').width, 
+      0, 
+      Dimensions.get('window').width, 
+      Dimensions.get('window').width * 2,
+      Dimensions.get('window').width * 3,
+      Dimensions.get('window').width * 4
+    ],
   });
+
+  const menuBarHeight = collapseAnimation.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 56],
+  });
+
+  // Handle collapse state changes
+  useEffect(() => {
+    Animated.timing(collapseAnimation, {
+      toValue: isCollapsed ? 0 : 1,
+      duration: 300,
+      useNativeDriver: false,
+    }).start();
+  }, [isCollapsed]);
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.menuBar}>
+      <Animated.View style={[styles.menuBar, { height: menuBarHeight }]}>
         <TouchableOpacity
           style={styles.menuButton}
           onPress={toggleDropdown}
@@ -149,7 +188,7 @@ const StickyMenuBar: React.FC<StickyMenuBarProps> = ({
         <View style={styles.modeIndicator}>
           <Text style={styles.modeText}>{currentMode.toUpperCase()}</Text>
         </View>
-      </View>
+      </Animated.View>
 
       <Animated.View style={[styles.dropdown, { height: dropdownHeight }]}>
         <Animated.View style={[styles.dropdownContent, { transform: [{ translateX: sectionTranslateX }] }]}>
@@ -165,7 +204,7 @@ const StickyMenuBar: React.FC<StickyMenuBarProps> = ({
                 <View style={styles.sectionContent}>
                   <Text style={styles.sectionTitle}>Chats</Text>
                   <Text style={styles.sectionDescription}>
-                    Chat templates for different topics
+                    6 chat templates for different topics
                   </Text>
                 </View>
                 <Text style={styles.chevron}>›</Text>
@@ -183,7 +222,61 @@ const StickyMenuBar: React.FC<StickyMenuBarProps> = ({
                 <View style={styles.sectionContent}>
                   <Text style={styles.sectionTitle}>ExperienceAI</Text>
                   <Text style={styles.sectionDescription}>
-                    Real-time camera assistance
+                    Real-time camera features
+                  </Text>
+                </View>
+                <Text style={styles.chevron}>›</Text>
+              </TouchableOpacity>
+
+              <View style={styles.separator} />
+
+              <TouchableOpacity
+                style={styles.dropdownSection}
+                onPress={() => navigateToSection('collaboration')}
+                accessibilityLabel="Collaboration Hub"
+                accessibilityHint="Share content and collaborate with others"
+              >
+                <Text style={styles.sectionIcon}>🤝</Text>
+                <View style={styles.sectionContent}>
+                  <Text style={styles.sectionTitle}>Collaboration</Text>
+                  <Text style={styles.sectionDescription}>
+                    Share content and work together
+                  </Text>
+                </View>
+                <Text style={styles.chevron}>›</Text>
+              </TouchableOpacity>
+
+              <View style={styles.separator} />
+
+              <TouchableOpacity
+                style={styles.dropdownSection}
+                onPress={() => navigateToSection('personas')}
+                accessibilityLabel="Persona Library"
+                accessibilityHint="Manage and customize AI personas"
+              >
+                <Text style={styles.sectionIcon}>🎭</Text>
+                <View style={styles.sectionContent}>
+                  <Text style={styles.sectionTitle}>Personas</Text>
+                  <Text style={styles.sectionDescription}>
+                    Manage AI personalities
+                  </Text>
+                </View>
+                <Text style={styles.chevron}>›</Text>
+              </TouchableOpacity>
+
+              <View style={styles.separator} />
+
+              <TouchableOpacity
+                style={styles.dropdownSection}
+                onPress={() => navigateToSection('privacy')}
+                accessibilityLabel="Privacy Controls"
+                accessibilityHint="Manage privacy settings and data controls"
+              >
+                <Text style={styles.sectionIcon}>🔒</Text>
+                <View style={styles.sectionContent}>
+                  <Text style={styles.sectionTitle}>Privacy</Text>
+                  <Text style={styles.sectionDescription}>
+                    Security and privacy settings
                   </Text>
                 </View>
                 <Text style={styles.chevron}>›</Text>
@@ -254,6 +347,218 @@ const StickyMenuBar: React.FC<StickyMenuBarProps> = ({
                     </View>
                   </TouchableOpacity>
                 ))}
+              </ScrollView>
+            </View>
+          )}
+
+          {activeSection === 'collaboration' && (
+            <View style={styles.nicheSection}>
+              <View style={styles.sectionHeader}>
+                <TouchableOpacity onPress={goBackToMain} style={styles.backButton}>
+                  <Text style={styles.backIcon}>‹</Text>
+                </TouchableOpacity>
+                <Text style={styles.sectionHeaderTitle}>Collaboration Hub</Text>
+              </View>
+              <ScrollView style={styles.nicheList} showsVerticalScrollIndicator={false}>
+                <TouchableOpacity
+                  style={styles.nicheCard}
+                  onPress={() => {
+                    onCollaborationOpen?.();
+                    setIsDropdownOpen(false);
+                    setActiveSection('main');
+                  }}
+                  accessibilityLabel="Open Collaboration Hub"
+                  accessibilityHint="Access sharing and collaboration features"
+                >
+                  <Text style={styles.nicheIcon}>🤝</Text>
+                  <View style={styles.nicheContent}>
+                    <Text style={styles.nicheTitle}>Content Sharing Hub</Text>
+                    <Text style={styles.nicheDescription}>
+                      Share content via QR codes, P2P, and cloud services
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.nicheCard}
+                  onPress={() => {
+                    onCollaborationOpen?.();
+                    setIsDropdownOpen(false);
+                    setActiveSection('main');
+                  }}
+                  accessibilityLabel="Teacher-Student Tools"
+                  accessibilityHint="Educational collaboration features"
+                >
+                  <Text style={styles.nicheIcon}>👩‍🏫</Text>
+                  <View style={styles.nicheContent}>
+                    <Text style={styles.nicheTitle}>Teacher-Student Tools</Text>
+                    <Text style={styles.nicheDescription}>
+                      Classroom management and educational collaboration
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.nicheCard}
+                  onPress={() => {
+                    onCollaborationOpen?.();
+                    setIsDropdownOpen(false);
+                    setActiveSection('main');
+                  }}
+                  accessibilityLabel="Peer Media Sharing"
+                  accessibilityHint="Direct device-to-device sharing"
+                >
+                  <Text style={styles.nicheIcon}>📱</Text>
+                  <View style={styles.nicheContent}>
+                    <Text style={styles.nicheTitle}>Peer Media Sharing</Text>
+                    <Text style={styles.nicheDescription}>
+                      Direct device-to-device file and media sharing
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              </ScrollView>
+            </View>
+          )}
+
+          {activeSection === 'personas' && (
+            <View style={styles.nicheSection}>
+              <View style={styles.sectionHeader}>
+                <TouchableOpacity onPress={goBackToMain} style={styles.backButton}>
+                  <Text style={styles.backIcon}>‹</Text>
+                </TouchableOpacity>
+                <Text style={styles.sectionHeaderTitle}>Persona Library</Text>
+              </View>
+              <ScrollView style={styles.nicheList} showsVerticalScrollIndicator={false}>
+                <TouchableOpacity
+                  style={styles.nicheCard}
+                  onPress={() => {
+                    onPersonaLibraryOpen?.();
+                    setIsDropdownOpen(false);
+                    setActiveSection('main');
+                  }}
+                  accessibilityLabel="Open Persona Library"
+                  accessibilityHint="Browse and manage AI personas"
+                >
+                  <Text style={styles.nicheIcon}>🎭</Text>
+                  <View style={styles.nicheContent}>
+                    <Text style={styles.nicheTitle}>Browse Personas</Text>
+                    <Text style={styles.nicheDescription}>
+                      View and select from available AI personalities
+                    </Text>
+                    {activePersona && (
+                      <Text style={styles.activePersonaNote}>
+                        Active: {activePersona.name}
+                      </Text>
+                    )}
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.nicheCard}
+                  onPress={() => {
+                    onPersonaLibraryOpen?.();
+                    setIsDropdownOpen(false);
+                    setActiveSection('main');
+                  }}
+                  accessibilityLabel="Create Custom Persona"
+                  accessibilityHint="Design your own AI personality"
+                >
+                  <Text style={styles.nicheIcon}>✨</Text>
+                  <View style={styles.nicheContent}>
+                    <Text style={styles.nicheTitle}>Create Custom Persona</Text>
+                    <Text style={styles.nicheDescription}>
+                      Design and customize your own AI personality
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.nicheCard}
+                  onPress={() => {
+                    onPersonaLibraryOpen?.();
+                    setIsDropdownOpen(false);
+                    setActiveSection('main');
+                  }}
+                  accessibilityLabel="Persona Analytics"
+                  accessibilityHint="View persona usage statistics"
+                >
+                  <Text style={styles.nicheIcon}>📊</Text>
+                  <View style={styles.nicheContent}>
+                    <Text style={styles.nicheTitle}>Persona Analytics</Text>
+                    <Text style={styles.nicheDescription}>
+                      View usage statistics and performance metrics
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              </ScrollView>
+            </View>
+          )}
+
+          {activeSection === 'privacy' && (
+            <View style={styles.nicheSection}>
+              <View style={styles.sectionHeader}>
+                <TouchableOpacity onPress={goBackToMain} style={styles.backButton}>
+                  <Text style={styles.backIcon}>‹</Text>
+                </TouchableOpacity>
+                <Text style={styles.sectionHeaderTitle}>Privacy Controls</Text>
+              </View>
+              <ScrollView style={styles.nicheList} showsVerticalScrollIndicator={false}>
+                <TouchableOpacity
+                  style={styles.nicheCard}
+                  onPress={() => {
+                    onPrivacyOpen?.();
+                    setIsDropdownOpen(false);
+                    setActiveSection('main');
+                  }}
+                  accessibilityLabel="Data Privacy Settings"
+                  accessibilityHint="Manage how your data is handled"
+                >
+                  <Text style={styles.nicheIcon}>🔒</Text>
+                  <View style={styles.nicheContent}>
+                    <Text style={styles.nicheTitle}>Data Privacy Settings</Text>
+                    <Text style={styles.nicheDescription}>
+                      Control data collection and storage preferences
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.nicheCard}
+                  onPress={() => {
+                    onPrivacyOpen?.();
+                    setIsDropdownOpen(false);
+                    setActiveSection('main');
+                  }}
+                  accessibilityLabel="Sharing Permissions"
+                  accessibilityHint="Manage collaboration and sharing permissions"
+                >
+                  <Text style={styles.nicheIcon}>🔐</Text>
+                  <View style={styles.nicheContent}>
+                    <Text style={styles.nicheTitle}>Sharing Permissions</Text>
+                    <Text style={styles.nicheDescription}>
+                      Control what content can be shared and with whom
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.nicheCard}
+                  onPress={() => {
+                    onPrivacyOpen?.();
+                    setIsDropdownOpen(false);
+                    setActiveSection('main');
+                  }}
+                  accessibilityLabel="Security Audit"
+                  accessibilityHint="Review security settings and activity"
+                >
+                  <Text style={styles.nicheIcon}>🛡️</Text>
+                  <View style={styles.nicheContent}>
+                    <Text style={styles.nicheTitle}>Security Audit</Text>
+                    <Text style={styles.nicheDescription}>
+                      Review security settings and recent activity
+                    </Text>
+                  </View>
+                </TouchableOpacity>
               </ScrollView>
             </View>
           )}
@@ -419,6 +724,12 @@ const styles = StyleSheet.create({
     color: '#FF6B35',
     marginTop: 4,
     fontStyle: 'italic',
+  },
+  activePersonaNote: {
+    fontSize: 12,
+    color: '#007AFF',
+    marginTop: 4,
+    fontWeight: '500',
   },
 });
 

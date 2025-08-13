@@ -5,6 +5,8 @@ module.exports = function(api) {
       'babel-preset-expo',
       '@babel/preset-typescript'
     ],
-    plugins: []
+    plugins: [
+      'react-native-reanimated/plugin'
+    ]
   };
 };

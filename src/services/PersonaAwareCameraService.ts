@@ -437,8 +437,8 @@ class PersonaAwareCameraService extends EventEmitter {
 }
 
 export default PersonaAwareCameraService;
-// Addi
-tional implementation methods
+
+// Additional implementation methods
 export const PersonaAwareCameraUtils = {
   // Response Generation
   generatePersonaResponse: async (

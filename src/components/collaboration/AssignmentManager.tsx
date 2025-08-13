@@ -545,8 +545,9 @@ export const AssignmentManager: React.FC<AssignmentManagerProps> = ({
       {(activeView === 'create' || activeView === 'edit') && renderCreateEditView()}
     </>
   );
-};con
-st styles = StyleSheet.create({
+};
+
+const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F8F9FA',

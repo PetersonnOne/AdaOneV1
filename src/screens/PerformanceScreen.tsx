@@ -1020,3 +1020,5 @@ const styles = StyleSheet.create({
     color: theme.colors.text.inverse,
   },
 });
+
+export { PerformanceScreen };

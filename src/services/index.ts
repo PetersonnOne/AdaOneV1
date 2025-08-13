@@ -5,6 +5,7 @@ export * from './ConversationExportService';
 export * from './ConversationHistoryService';
 export * from './ErrorHandler';
 export * from './GemmaService';
+export * from './EnhancedGemmaIntegration';
 export * from './MemoryManager';
 export * from './ModelManager';
 export * from './PerformanceService';

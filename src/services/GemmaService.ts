@@ -16,6 +16,14 @@ import {
 import { APP_CONFIG, DEFAULT_INFERENCE_OPTIONS } from '../utils/constants';
 import { modelManager } from './ModelManager';
 import { performanceService } from './PerformanceService';
+import GemmaNative, { EVENTS } from '../native/GemmaNative';
+import type { 
+  TextInferenceRequest, 
+  InferenceResult as NativeInferenceResult,
+  PerformanceMode,
+  PersonaConfig,
+  StreamingTokenEvent
+} from '../native/GemmaNative.types';
 
 export interface GemmaService {
   // Model lifecycle
@@ -60,6 +68,7 @@ class GemmaServiceImpl implements GemmaService {
   private currentModelId: string | null = null;
   private isLoaded = false;
   private modelPath: string | null = null;
+  private activePersona: PersonaConfig | null = null;
   
   // Inference statistics
   private stats: InferenceStats = {
@@ -74,22 +83,76 @@ class GemmaServiceImpl implements GemmaService {
 
   // Context management
   private activeContexts: Map<string, ConversationContext> = new Map();
+  
+  // Native bridge listeners
+  private nativeListeners: any[] = [];
+  private streamingCallbacks: Map<string, (token: string) => void> = new Map();
 
   constructor() {
-    // Initialize service
+    // Initialize service with native bridge
     this.initializeService();
+    this.setupNativeListeners();
   }
 
   private async initializeService(): Promise<void> {
     try {
-      // In a real implementation, this would initialize TensorFlow Lite
-      console.log('GemmaService initialized');
+      console.log('GemmaService initialized with native bridge integration');
+      
+      // Set optimal performance mode for mobile devices
+      const performanceMode: PerformanceMode = {
+        useGPU: true,
+        useNNAPI: true, // Android
+        metalDelegate: true, // iOS
+        cpuThreads: 4,
+        memoryOptimization: true
+      };
+      
+      await GemmaNative.setPerformanceMode(performanceMode);
+      console.log('Performance mode configured for mobile optimization');
     } catch (error) {
       console.error('Failed to initialize GemmaService:', error);
     }
   }
 
-  // Model lifecycle
+  private setupNativeListeners(): void {
+    // Set up streaming token listener
+    const tokenListener = GemmaNative.addStreamingTokenListener((event: StreamingTokenEvent) => {
+      const callback = this.streamingCallbacks.get('current');
+      if (callback) {
+        callback(event.token);
+      }
+    });
+    this.nativeListeners.push(tokenListener);
+
+    // Set up inference result listener
+    const resultListener = GemmaNative.addInferenceResultListener((result: NativeInferenceResult) => {
+      // Update statistics with real metrics
+      if (result.responseTimeMs && result.tokensPerSecond) {
+        this.updateInferenceStats(result.responseTimeMs, result.tokens?.length || 0, true);
+      }
+    });
+    this.nativeListeners.push(resultListener);
+
+    // Set up performance monitoring
+    const performanceListener = GemmaNative.addPerformanceUpdateListener((metrics) => {
+      // Integration with existing performance service
+      performanceService.recordInference(
+        metrics.inferenceTimeMs,
+        0, // token count handled separately
+        this.currentModelId || undefined
+      );
+    });
+    this.nativeListeners.push(performanceListener);
+
+    // Set up error handling
+    const errorListener = GemmaNative.addErrorListener((error) => {
+      console.error('Native Gemma Error:', error);
+      this.stats.failedInferences++;
+    });
+    this.nativeListeners.push(errorListener);
+  }
+
+  // Model lifecycle - Now using native bridge
   async loadModel(modelPath: string): Promise<void> {
     try {
       if (this.isLoaded && this.modelPath === modelPath) {
@@ -102,19 +165,8 @@ class GemmaServiceImpl implements GemmaService {
         await this.unloadModel();
       }
 
-      console.log(`Loading model from: ${modelPath}`);
+      console.log(`Loading Gemma 3n model from: ${modelPath}`);
       const startTime = Date.now();
-
-      // Validate model file exists and is accessible
-      const modelExists = await this.validateModelFile(modelPath);
-      if (!modelExists) {
-        throw createModelLoadError(
-          this.currentModelId || 'unknown',
-          'Model file not found or inaccessible',
-          'The model file could not be found. Please ensure it is downloaded.',
-          modelPath
-        );
-      }
 
       // Get model info
       const modelId = this.extractModelIdFromPath(modelPath);
@@ -142,8 +194,27 @@ class GemmaServiceImpl implements GemmaService {
         );
       }
 
-      // Simulate model loading (in real implementation, use TensorFlow Lite)
-      await this.simulateModelLoading(modelInfo);
+      // Load model using native bridge
+      const loadResult = await GemmaNative.loadModel(modelPath, {
+        useAsset: true,
+        modelId: modelId,
+        performanceMode: {
+          useGPU: true,
+          useNNAPI: true,
+          metalDelegate: true,
+          cpuThreads: 4,
+          memoryOptimization: true
+        }
+      });
+
+      if (!loadResult.success) {
+        throw createModelLoadError(
+          modelId,
+          loadResult.message || 'Model loading failed',
+          'Failed to load the AI model through native bridge.',
+          modelPath
+        );
+      }
 
       // Update state
       this.currentModel = modelInfo;
@@ -152,7 +223,8 @@ class GemmaServiceImpl implements GemmaService {
       this.isLoaded = true;
 
       const loadTime = Date.now() - startTime;
-      console.log(`Model loaded successfully in ${loadTime}ms`);
+      console.log(`Gemma 3n model loaded successfully in ${loadTime}ms`);
+      console.log(`Memory usage: ${loadResult.memoryUsageMB}MB`);
 
       // Record performance metrics
       await performanceService.recordInference(loadTime, 0, modelId);
@@ -161,9 +233,7 @@ class GemmaServiceImpl implements GemmaService {
       performanceService.trackQualityMetrics(1.0, true); // Successful load
 
       // Validate load time against targets
-      const target = modelId.includes('7b') 
-        ? APP_CONFIG.GEMMA_7B_MAX_RESPONSE_TIME 
-        : APP_CONFIG.GEMMA_2B_MAX_RESPONSE_TIME;
+      const target = APP_CONFIG.GEMMA_3N_MAX_RESPONSE_TIME;
       
       if (loadTime > APP_CONFIG.MODEL_LOADING_TIME) {
         console.warn(`Model loading time (${loadTime}ms) exceeded target (${APP_CONFIG.MODEL_LOADING_TIME}ms)`);
@@ -200,19 +270,20 @@ class GemmaServiceImpl implements GemmaService {
 
       console.log(`Unloading model: ${this.currentModelId}`);
 
-      // In a real implementation, this would free TensorFlow Lite resources
-      await this.simulateModelUnloading();
+      // Unload model using native bridge
+      await GemmaNative.unloadModel();
 
       // Clear state
       this.currentModel = null;
       this.currentModelId = null;
       this.modelPath = null;
       this.isLoaded = false;
+      this.activePersona = null;
 
       // Clear active contexts
       this.activeContexts.clear();
 
-      console.log('Model unloaded successfully');
+      console.log('Gemma 3n model unloaded successfully');
 
     } catch (error) {
       console.error('Error during model unloading:', error);
@@ -221,6 +292,7 @@ class GemmaServiceImpl implements GemmaService {
       this.currentModel = null;
       this.currentModelId = null;
       this.modelPath = null;
+      this.activePersona = null;
     }
   }
 
@@ -232,7 +304,7 @@ class GemmaServiceImpl implements GemmaService {
     return this.currentModel;
   }
 
-  // Text generation
+  // Text generation - Now using real Gemma 3n inference
   async generateResponse(prompt: string, options?: InferenceOptions): Promise<string> {
     if (!this.isLoaded || !this.currentModel) {
       throw createInferenceError(
@@ -272,29 +344,51 @@ class GemmaServiceImpl implements GemmaService {
       // Check performance conditions
       await this.checkInferenceConditions();
 
-      // Generate response (simulated)
-      const response = await this.simulateInference(prompt, inferenceOptions);
+      // Build request for native bridge - always include "Ada" persona
+      const request: TextInferenceRequest = {
+        text: prompt,
+        persona: "Ada", // Always use "Ada" as specified for native module
+        stream: false, // Non-streaming for this method
+        maxTokens: inferenceOptions.maxTokens,
+        temperature: inferenceOptions.temperature,
+        topP: inferenceOptions.topP,
+        topK: inferenceOptions.topK
+      };
+
+      // Generate response using native Gemma 3n
+      const result = await GemmaNative.inferText(request);
       
       const endTime = Date.now();
       const responseTime = endTime - startTime;
-      const tokenCount = this.estimateTokenCount(response);
+      const tokenCount = result.tokens?.length || this.estimateTokenCount(result.text || '');
 
-      // Update statistics
-      this.updateInferenceStats(responseTime, tokenCount, true);
+      // Update statistics with real metrics
+      this.updateInferenceStats(
+        result.responseTimeMs || responseTime, 
+        tokenCount, 
+        true
+      );
 
       // Record performance metrics
-      await performanceService.recordInference(responseTime, tokenCount, this.currentModelId || undefined);
+      await performanceService.recordInference(
+        result.responseTimeMs || responseTime, 
+        tokenCount, 
+        this.currentModelId || undefined
+      );
 
       // Validate response time against targets
-      const target = this.currentModelId?.includes('7b') 
-        ? APP_CONFIG.GEMMA_7B_MAX_RESPONSE_TIME 
-        : APP_CONFIG.GEMMA_2B_MAX_RESPONSE_TIME;
+      const target = APP_CONFIG.GEMMA_3N_MAX_RESPONSE_TIME;
 
-      if (responseTime > target) {
-        console.warn(`Response time (${responseTime}ms) exceeded target (${target}ms)`);
+      if ((result.responseTimeMs || responseTime) > target) {
+        console.warn(`Response time (${result.responseTimeMs || responseTime}ms) exceeded target (${target}ms)`);
       }
 
-      return response;
+      // Log performance metrics
+      if (result.tokensPerSecond) {
+        console.log(`Gemma 3n inference: ${result.tokensPerSecond.toFixed(2)} tokens/sec`);
+      }
+
+      return result.text || '';
 
     } catch (error) {
       const responseTime = Date.now() - startTime;
@@ -327,7 +421,7 @@ class GemmaServiceImpl implements GemmaService {
 
         throw createInferenceError(
           ErrorType.INFERENCE_ERROR,
-          `Inference failed: ${error.message}`,
+          `Gemma 3n inference failed: ${error.message}`,
           'Failed to generate response. Please try again.',
           prompt,
           this.currentModelId || undefined,
@@ -445,6 +539,203 @@ class GemmaServiceImpl implements GemmaService {
     return this.currentModelId;
   }
 
+  // New methods for enhanced functionality
+  
+  // Streaming response generation
+  async generateStreamingResponse(
+    prompt: string, 
+    options?: InferenceOptions,
+    onToken?: (token: string) => void
+  ): Promise<string> {
+    if (!this.isLoaded || !this.currentModel) {
+      throw createInferenceError(
+        ErrorType.INFERENCE_ERROR,
+        'No model loaded',
+        'Please load a model before generating responses.',
+        prompt,
+        this.currentModelId || undefined
+      );
+    }
+
+    try {
+      const inferenceOptions = { ...DEFAULT_INFERENCE_OPTIONS, ...options };
+      let fullResponse = '';
+
+      // Set up streaming callback
+      if (onToken) {
+        this.streamingCallbacks.set('current', (token: string) => {
+          fullResponse += token;
+          onToken(token);
+        });
+      }
+
+      // Build streaming request - always include "Ada" persona
+      const request: TextInferenceRequest = {
+        text: prompt,
+        persona: "Ada", // Always use "Ada" as specified for native module
+        stream: true,
+        maxTokens: inferenceOptions.maxTokens,
+        temperature: inferenceOptions.temperature,
+        topP: inferenceOptions.topP,
+        topK: inferenceOptions.topK
+      };
+
+      // Generate streaming response
+      const result = await GemmaNative.inferText(request);
+      
+      // Clean up callback
+      this.streamingCallbacks.delete('current');
+
+      // Update statistics
+      const tokenCount = result.tokens?.length || this.estimateTokenCount(result.text || '');
+      this.updateInferenceStats(result.responseTimeMs || 0, tokenCount, true);
+
+      return result.text || fullResponse;
+
+    } catch (error) {
+      this.streamingCallbacks.delete('current');
+      throw error;
+    }
+  }
+
+  // Persona management
+  async activatePersona(persona: PersonaConfig): Promise<void> {
+    if (!this.isLoaded) {
+      throw createInferenceError(
+        ErrorType.INFERENCE_ERROR,
+        'No model loaded',
+        'Please load a model before activating a persona.'
+      );
+    }
+
+    try {
+      await GemmaNative.activatePersona(persona);
+      this.activePersona = persona;
+      console.log(`Persona activated: ${persona.name}`);
+    } catch (error) {
+      throw createInferenceError(
+        ErrorType.INFERENCE_ERROR,
+        `Failed to activate persona: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        'Unable to activate the selected persona.'
+      );
+    }
+  }
+
+  async deactivatePersona(): Promise<void> {
+    try {
+      await GemmaNative.deactivatePersona();
+      this.activePersona = null;
+      console.log('Persona deactivated');
+    } catch (error) {
+      console.warn('Failed to deactivate persona:', error);
+    }
+  }
+
+  getActivePersona(): PersonaConfig | null {
+    return this.activePersona;
+  }
+
+  // Multimodal inference for ExperienceAI
+  async generateMultimodalResponse(
+    text?: string,
+    imageUri?: string,
+    options?: InferenceOptions & {
+      analysisTypes?: Array<'ocr' | 'object_detection' | 'scene_understanding'>;
+      overlayMode?: boolean;
+      tutorialMode?: boolean;
+    }
+  ): Promise<{
+    text: string;
+    visualAnalysis?: any;
+    overlayElements?: any[];
+  }> {
+    if (!this.isLoaded || !this.currentModel) {
+      throw createInferenceError(
+        ErrorType.INFERENCE_ERROR,
+        'No model loaded',
+        'Please load a model before generating responses.'
+      );
+    }
+
+    try {
+      const request = {
+        text,
+        image: imageUri ? { uri: imageUri } : undefined,
+        persona: "Ada", // Always use "Ada" as specified for native module
+        stream: false,
+        analysisTypes: options?.analysisTypes || ['ocr', 'object_detection', 'scene_understanding'],
+        overlayMode: options?.overlayMode || false,
+        tutorialMode: options?.tutorialMode || false
+      };
+
+      const result = await GemmaNative.inferMultimodal(request);
+
+      return {
+        text: result.text || '',
+        visualAnalysis: result.modalities?.image,
+        overlayElements: result.modalities?.image?.overlayElements
+      };
+
+    } catch (error) {
+      throw createInferenceError(
+        ErrorType.INFERENCE_ERROR,
+        `Multimodal inference failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        'Failed to process multimodal input.'
+      );
+    }
+  }
+
+  // Audio processing
+  async startAudioStream(sampleRate: number = 16000): Promise<void> {
+    if (!this.isLoaded) {
+      throw createInferenceError(
+        ErrorType.INFERENCE_ERROR,
+        'No model loaded',
+        'Please load a model before starting audio stream.'
+      );
+    }
+
+    try {
+      await GemmaNative.startAudioStream({
+        sampleRate,
+        channels: 1,
+        bufferSizeMs: 100,
+        enableVAD: true,
+        noiseReduction: true
+      });
+      console.log('Audio stream started');
+    } catch (error) {
+      throw createInferenceError(
+        ErrorType.INFERENCE_ERROR,
+        `Failed to start audio stream: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        'Unable to start audio processing.'
+      );
+    }
+  }
+
+  async stopAudioStream(): Promise<void> {
+    try {
+      await GemmaNative.stopAudioStream();
+      console.log('Audio stream stopped');
+    } catch (error) {
+      console.warn('Failed to stop audio stream:', error);
+    }
+  }
+
+  async processAudioFrame(pcmData: string, sampleRate: number): Promise<boolean> {
+    try {
+      return await GemmaNative.pushAudioFrame({
+        pcmBase64: pcmData,
+        sampleRate,
+        channels: 1,
+        timestamp: Date.now()
+      });
+    } catch (error) {
+      console.error('Failed to process audio frame:', error);
+      return false;
+    }
+  }
+
   // Performance monitoring
   getInferenceStats(): InferenceStats {
     return { ...this.stats };
@@ -476,6 +767,7 @@ class GemmaServiceImpl implements GemmaService {
   private extractModelIdFromPath(modelPath: string): string {
     // Extract model ID from file path
     const filename = modelPath.split('/').pop() || '';
+    if (filename.includes('3n')) return APP_CONFIG.MODELS.GEMMA_3N.id;
     if (filename.includes('2b')) return APP_CONFIG.MODELS.GEMMA_2B.id;
     if (filename.includes('7b')) return APP_CONFIG.MODELS.GEMMA_7B.id;
     return 'unknown';
@@ -492,22 +784,7 @@ class GemmaServiceImpl implements GemmaService {
     return 3000; // 3GB available
   }
 
-  private async simulateModelLoading(modelInfo: ModelInfo): Promise<void> {
-    // Simulate loading time based on model size
-    const loadingTime = modelInfo.id.includes('7b') ? 2000 : 1000; // 2s for 7B, 1s for 2B
-    
-    await new Promise(resolve => setTimeout(resolve, loadingTime));
-    
-    // Simulate potential loading failure (5% chance)
-    if (Math.random() < 0.05) {
-      throw new Error('Model loading failed due to memory constraints');
-    }
-  }
-
-  private async simulateModelUnloading(): Promise<void> {
-    // Simulate unloading time
-    await new Promise(resolve => setTimeout(resolve, 500));
-  }
+  // Removed simulation methods - now using real native bridge
 
   private async checkInferenceConditions(): Promise<void> {
     // Check battery level
@@ -524,6 +801,8 @@ class GemmaServiceImpl implements GemmaService {
     // Check memory pressure
     const memoryLimit = this.currentModelId?.includes('7b') 
       ? APP_CONFIG.GEMMA_7B_MEMORY_LIMIT 
+      : this.currentModelId?.includes('3n')
+      ? APP_CONFIG.GEMMA_3N_MEMORY_LIMIT
       : APP_CONFIG.GEMMA_2B_MEMORY_LIMIT;
 
     if (currentMetrics.memoryUsage > memoryLimit * 0.9) {
@@ -535,40 +814,7 @@ class GemmaServiceImpl implements GemmaService {
     }
   }
 
-  private async simulateInference(prompt: string, options: InferenceOptions): Promise<string> {
-    // Simulate inference time based on model and settings
-    const baseTime = this.currentModelId?.includes('7b') ? 3000 : 1500;
-    const tokenMultiplier = (options.maxTokens || 256) / 256;
-    const inferenceTime = baseTime * tokenMultiplier;
-
-    await new Promise(resolve => setTimeout(resolve, inferenceTime));
-
-    // Simulate potential inference failure (2% chance)
-    if (Math.random() < 0.02) {
-      throw new Error('Inference failed due to model error');
-    }
-
-    // Generate simulated response
-    const responses = [
-      "I understand your question. Let me provide a helpful response based on the context you've provided.",
-      "That's an interesting point. Here's my perspective on the matter you've raised.",
-      "I can help you with that. Based on what you've shared, I would suggest the following approach.",
-      "Thank you for your question. Let me break this down and provide a comprehensive answer.",
-      "I see what you're asking about. Here's some information that might be useful for your situation.",
-    ];
-
-    const baseResponse = responses[Math.floor(Math.random() * responses.length)];
-    
-    // Adjust response length based on maxTokens
-    const targetLength = Math.min((options.maxTokens || 256) * 4, 1000); // Rough token-to-char conversion
-    if (baseResponse.length < targetLength) {
-      return baseResponse + " " + "This is additional content to match the requested response length. ".repeat(
-        Math.floor((targetLength - baseResponse.length) / 80)
-      );
-    }
-
-    return baseResponse.substring(0, targetLength);
-  }
+  // Removed simulation method - now using real Gemma 3n inference
 
   private buildPromptFromContext(context: ConversationContext): string {
     // Build a prompt from conversation history
@@ -621,9 +867,22 @@ class GemmaServiceImpl implements GemmaService {
 
   // Cleanup method
   dispose(): void {
+    // Clean up native listeners
+    this.nativeListeners.forEach(listener => {
+      GemmaNative.removeListener(listener);
+    });
+    this.nativeListeners = [];
+    
+    // Clean up streaming callbacks
+    this.streamingCallbacks.clear();
+    
+    // Unload model and clean up
     this.unloadModel();
     this.activeContexts.clear();
     this.resetStats();
+    
+    // Dispose native bridge
+    GemmaNative.dispose();
   }
 }
 

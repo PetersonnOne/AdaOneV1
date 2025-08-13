@@ -3,6 +3,12 @@ import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle, Accessibility
 import { useAccessibility } from '../hooks/useAccessibility';
 import { accessibleButtonStyles } from '../styles/accessibility';
 
+// Helper function to get minimum touch target size for accessibility
+const getMinimumTouchTarget = () => ({
+  minWidth: 44,
+  minHeight: 44,
+});
+
 export interface AccessibleButtonProps {
   title: string;
   onPress: () => void;

@@ -4,6 +4,8 @@ import { ChatInterface } from '../components/ChatInterface';
 import { useChat } from '../hooks/useChat';
 import { AIPersona } from '../types/Persona';
 import PersonaManager from '../services/PersonaManager';
+import { gemmaService } from '../services/GemmaService';
+import { gemmaInitializer } from '../utils/gemmaInitializer';
 
 interface ChatNiche {
   id: string;
@@ -68,12 +70,25 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
 
   const handleSendMessage = async (message: string) => {
     try {
-      // Add persona context to the message
-      const contextualMessage = personaContext 
-        ? `${personaContext}\n\nUser: ${message}`
-        : message;
+      console.log('💬 Sending message to Ada via Gemma 3n:', message);
       
-      await chatHook.sendMessage(contextualMessage);
+      // Use the enhanced Gemma service with streaming support
+      const response = await gemmaService.generateStreamingResponse(
+        message,
+        {
+          maxTokens: 256,
+          temperature: 0.7,
+          topP: 0.9,
+          topK: 40
+        },
+        (token: string) => {
+          // Handle streaming tokens in real-time
+          console.log('🔄 Streaming token from Ada:', token);
+          // The ChatInterface component will handle the streaming display
+        }
+      );
+
+      console.log('📥 Complete response from Ada:', response);
       
       // Track persona interaction
       if (activePersona) {
@@ -81,7 +96,16 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
         await personaManager.trackPersonaUsage(activePersona.id, 'chat_message');
       }
     } catch (error) {
-      console.error('Failed to send message:', error);
+      console.error('❌ Failed to send message:', error);
+      // Fallback to regular chat hook if native fails
+      try {
+        const contextualMessage = personaContext 
+          ? `${personaContext}\n\nUser: ${message}`
+          : message;
+        await chatHook.sendMessage(contextualMessage);
+      } catch (fallbackError) {
+        console.error('Fallback also failed:', fallbackError);
+      }
     }
   };
 

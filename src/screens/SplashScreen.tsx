@@ -6,7 +6,8 @@ import {
   Animated,
   Dimensions,
   StatusBar,
-  Image
+  Image,
+  TouchableOpacity
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -20,6 +21,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
+  const buttonFadeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     // Start animations
@@ -39,22 +41,33 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
         duration: 1000,
         useNativeDriver: true,
       }),
-    ]).start();
+    ]).start(() => {
+      // Show continue button after initial animations complete
+      Animated.timing(buttonFadeAnim, {
+        toValue: 1,
+        duration: 800,
+        useNativeDriver: true,
+      }).start();
+    });
+  }, [fadeAnim, scaleAnim, slideAnim, buttonFadeAnim]);
 
-    // Auto-dismiss after 5 seconds
-    const timer = setTimeout(() => {
-      // Fade out animation before finishing
+  const handleContinue = () => {
+    // Fade out animation before finishing
+    Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 0,
         duration: 500,
         useNativeDriver: true,
-      }).start(() => {
-        onFinish();
-      });
-    }, 4500); // 4.5 seconds + 0.5 seconds fade out = 5 seconds total
-
-    return () => clearTimeout(timer);
-  }, [fadeAnim, scaleAnim, slideAnim, onFinish]);
+      }),
+      Animated.timing(buttonFadeAnim, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      onFinish();
+    });
+  };
 
   return (
     <View style={styles.container}>
@@ -100,25 +113,35 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
 
           {/* Brand tagline */}
           <Text style={styles.brandTagline}>
-            EveryDay AI ™
+            EveryDay LM ™
           </Text>
 
-          {/* Loading indicator */}
-          <View style={styles.loadingContainer}>
-            <View style={styles.loadingBar}>
-              <Animated.View
-                style={[
-                  styles.loadingProgress,
-                  {
-                    width: fadeAnim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: ['0%', '100%']
-                    })
-                  }
-                ]}
-              />
-            </View>
-          </View>
+          {/* Horizontal line */}
+          <View style={styles.horizontalLine} />
+
+          {/* Continue Button */}
+          <Animated.View
+            style={[
+              styles.continueButtonContainer,
+              {
+                opacity: buttonFadeAnim,
+                transform: [{
+                  translateY: buttonFadeAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [20, 0]
+                  })
+                }]
+              }
+            ]}
+          >
+            <TouchableOpacity
+              style={styles.continueButton}
+              onPress={handleContinue}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.continueButtonText}>Continue</Text>
+            </TouchableOpacity>
+          </Animated.View>
         </Animated.View>
 
         {/* Footer */}
@@ -233,28 +256,43 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 3,
   },
-  loadingContainer: {
+  horizontalLine: {
     width: width * 0.6,
+    height: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.4)',
+    marginBottom: 40,
+    borderRadius: 1,
+  },
+  continueButtonContainer: {
     alignItems: 'center',
+    marginTop: 20,
   },
-  loadingBar: {
-    width: '100%',
-    height: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  loadingProgress: {
-    height: '100%',
-    backgroundColor: '#ffffff',
-    borderRadius: 2,
-    shadowColor: '#ffffff',
+  continueButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    paddingHorizontal: 50,
+    paddingVertical: 18,
+    borderRadius: 30,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    shadowColor: '#000',
     shadowOffset: {
       width: 0,
-      height: 0,
+      height: 4,
     },
-    shadowOpacity: 0.8,
-    shadowRadius: 4,
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+    minWidth: 200,
+    alignItems: 'center',
+  },
+  continueButtonText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#ffffff',
+    letterSpacing: 1,
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
   },
   footer: {
     position: 'absolute',

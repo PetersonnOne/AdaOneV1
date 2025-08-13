@@ -132,8 +132,8 @@ const SettingRow: React.FC<SettingRowProps> = ({
     />
   </View>
 );
-inter
-face TextSizePickerProps {
+
+interface TextSizePickerProps {
   value: string;
   onValueChange: (value: string) => void;
   isHighContrast?: boolean;

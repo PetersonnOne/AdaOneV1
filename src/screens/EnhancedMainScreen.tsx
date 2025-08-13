@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
   View,
+  Text,
+  TouchableOpacity,
   StyleSheet,
   StatusBar,
 } from 'react-native';
 import StickyMenuBar from '../components/navigation/StickyMenuBar';
-import ChatScreen from './ChatScreen';
+import TabBasedHomeScreen from '../components/home/TabBasedHomeScreen';
+import { ChatScreen } from './ChatScreen';
 import ExperienceAIScreen from './camera/ExperienceAIScreen';
 import PersonaLibrary from '../components/personas/PersonaLibrary';
 import { ContentSharingHub } from '../components/collaboration/ContentSharingHub';
@@ -26,10 +29,10 @@ interface ChatNiche {
   personaRecommendation?: string;
 }
 
-type CurrentMode = 'chat' | 'experience' | 'collaboration' | 'personas' | 'privacy';
+type CurrentMode = 'home' | 'chat' | 'experience' | 'collaboration' | 'personas' | 'privacy';
 
 const EnhancedMainScreen: React.FC = () => {
-  const [currentMode, setCurrentMode] = useState<CurrentMode>('chat');
+  const [currentMode, setCurrentMode] = useState<CurrentMode>('home');
   const [selectedNiche, setSelectedNiche] = useState<ExperienceAINiche | ChatNiche | null>(null);
   const [activePersona, setActivePersona] = useState<AIPersona | null>(null);
   const [showExperienceAI, setShowExperienceAI] = useState(false);
@@ -96,6 +99,21 @@ const EnhancedMainScreen: React.FC = () => {
 
   const renderCurrentScreen = () => {
     switch (currentMode) {
+      case 'home':
+        return (
+          <TabBasedHomeScreen
+            onChatSelection={handleChatSelection}
+            onExperienceAISelection={handleExperienceAISelection}
+            onPersonaLibraryOpen={() => {
+              setShowPersonaLibrary(true);
+              setCurrentMode('personas');
+            }}
+            onCollaborationOpen={() => handleModeSwitch('collaboration')}
+            onPrivacyOpen={() => handleModeSwitch('privacy')}
+            activePersona={activePersona}
+          />
+        );
+      
       case 'chat':
         return (
           <ChatScreen 
@@ -153,32 +171,52 @@ const EnhancedMainScreen: React.FC = () => {
       
       default:
         return (
-          <ChatScreen 
-            selectedNiche={selectedNiche as ChatNiche}
+          <TabBasedHomeScreen
+            onChatSelection={handleChatSelection}
+            onExperienceAISelection={handleExperienceAISelection}
+            onPersonaLibraryOpen={() => {
+              setShowPersonaLibrary(true);
+              setCurrentMode('personas');
+            }}
+            onCollaborationOpen={() => handleModeSwitch('collaboration')}
+            onPrivacyOpen={() => handleModeSwitch('privacy')}
             activePersona={activePersona}
           />
         );
     }
   };
 
+  const renderHeader = () => {
+    if (currentMode === 'home') {
+      return null; // TabBasedHomeScreen has its own header
+    }
+
+    return (
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => setCurrentMode('home')}
+          accessibilityLabel="Back to home"
+        >
+          <Text style={styles.backIcon}>‹</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>
+          {currentMode === 'chat' && selectedNiche ? selectedNiche.title : 
+           currentMode === 'personas' ? 'Persona Library' :
+           currentMode === 'collaboration' ? 'Collaboration Hub' :
+           currentMode === 'privacy' ? 'Privacy Controls' :
+           'ADA One'}
+        </Text>
+        <View style={styles.headerSpacer} />
+      </View>
+    );
+  };
+
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#1a0b3d" />
+      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
       
-      <StickyMenuBar
-        onChatSelection={handleChatSelection}
-        onExperienceAISelection={handleExperienceAISelection}
-        currentMode={currentMode}
-        isCollapsed={false}
-        onModeChange={handleModeSwitch}
-        activePersona={activePersona}
-        onPersonaLibraryOpen={() => {
-          setShowPersonaLibrary(true);
-          setCurrentMode('personas');
-        }}
-        onCollaborationOpen={() => handleModeSwitch('collaboration')}
-        onPrivacyOpen={() => handleModeSwitch('privacy')}
-      />
+      {renderHeader()}
       
       <View style={styles.content}>
         {renderCurrentScreen()}
@@ -212,6 +250,38 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+  },
+  backButton: {
+    padding: 8,
+    marginRight: 8,
+  },
+  backIcon: {
+    fontSize: 24,
+    color: '#007AFF',
+    fontWeight: 'bold',
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#333',
+    flex: 1,
+  },
+  headerSpacer: {
+    width: 40, // Same width as back button for centering
   },
   content: {
     flex: 1,

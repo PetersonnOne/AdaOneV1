@@ -1,6 +1,33 @@
-import { EventEmitter } from 'events';
 import { Platform, Dimensions } from 'react-native';
 import { AnalysisType, CameraFrame, AnalysisResult } from '../types/ExperienceAI';
+
+// Simple EventEmitter replacement for React Native
+class SimpleEventEmitter {
+  private listeners: { [event: string]: Function[] } = {};
+
+  on(event: string, listener: Function) {
+    if (!this.listeners[event]) {
+      this.listeners[event] = [];
+    }
+    this.listeners[event].push(listener);
+  }
+
+  emit(event: string, ...args: any[]) {
+    if (this.listeners[event]) {
+      this.listeners[event].forEach(listener => listener(...args));
+    }
+  }
+
+  removeListener(event: string, listener: Function) {
+    if (this.listeners[event]) {
+      this.listeners[event] = this.listeners[event].filter(l => l !== listener);
+    }
+  }
+
+  off(event: string, listener: Function) {
+    this.removeListener(event, listener);
+  }
+}
 
 export interface DeviceCapabilities {
   hasGPU: boolean;
@@ -30,7 +57,7 @@ export interface ProcessingMetrics {
   errorRate: number;
 }
 
-export class CameraProcessingOptimizer extends EventEmitter {
+export class CameraProcessingOptimizer extends SimpleEventEmitter {
   private deviceCapabilities: DeviceCapabilities;
   private currentProfile: ProcessingProfile;
   private metrics: ProcessingMetrics;

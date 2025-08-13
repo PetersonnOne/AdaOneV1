@@ -57,12 +57,14 @@ export const getPerformanceGrade = (score: number): {
   }
 };
 
-export const getMemoryPressureLevel = (memoryUsage: number, modelType: '2b' | '7b'): {
+export const getMemoryPressureLevel = (memoryUsage: number, modelType: '2b' | '7b' | '3n'): {
   level: 'low' | 'medium' | 'high' | 'critical';
   description: string;
   color: string;
 } => {
-  const limit = modelType === '2b' ? APP_CONFIG.GEMMA_2B_MEMORY_LIMIT : APP_CONFIG.GEMMA_7B_MEMORY_LIMIT;
+  const limit = modelType === '2b' ? APP_CONFIG.GEMMA_2B_MEMORY_LIMIT : 
+                modelType === '7b' ? APP_CONFIG.GEMMA_7B_MEMORY_LIMIT : 
+                APP_CONFIG.GEMMA_3N_MEMORY_LIMIT;
   const percentage = (memoryUsage / limit) * 100;
 
   if (percentage < 60) {
@@ -109,7 +111,7 @@ export const getBatteryStatus = (batteryLevel: number): {
 // Performance target checking
 export const checkResponseTimeTarget = (
   responseTime: number, 
-  modelType: '2b' | '7b'
+  modelType: '2b' | '7b' | '3n'
 ): {
   meetsTarget: boolean;
   target: number;
@@ -117,7 +119,9 @@ export const checkResponseTimeTarget = (
 } => {
   const target = modelType === '2b' 
     ? APP_CONFIG.GEMMA_2B_MAX_RESPONSE_TIME 
-    : APP_CONFIG.GEMMA_7B_MAX_RESPONSE_TIME;
+    : modelType === '7b' 
+    ? APP_CONFIG.GEMMA_7B_MAX_RESPONSE_TIME
+    : APP_CONFIG.GEMMA_3N_MAX_RESPONSE_TIME;
   
   return {
     meetsTarget: responseTime <= target,
@@ -128,7 +132,7 @@ export const checkResponseTimeTarget = (
 
 export const checkMemoryTarget = (
   memoryUsage: number, 
-  modelType: '2b' | '7b'
+  modelType: '2b' | '7b' | '3n'
 ): {
   meetsTarget: boolean;
   target: number;
@@ -136,7 +140,9 @@ export const checkMemoryTarget = (
 } => {
   const target = modelType === '2b' 
     ? APP_CONFIG.GEMMA_2B_MEMORY_LIMIT 
-    : APP_CONFIG.GEMMA_7B_MEMORY_LIMIT;
+    : modelType === '7b' 
+    ? APP_CONFIG.GEMMA_7B_MEMORY_LIMIT
+    : APP_CONFIG.GEMMA_3N_MEMORY_LIMIT;
   
   return {
     meetsTarget: memoryUsage <= target,
@@ -163,7 +169,7 @@ export const checkQualityTargets = (metrics: QualityMetrics): {
 // Optimization utilities
 export const generateOptimizationPlan = (
   metrics: PerformanceMetrics,
-  modelType: '2b' | '7b'
+  modelType: '2b' | '7b' | '3n'
 ): {
   priority: 'high' | 'medium' | 'low';
   actions: OptimizationSuggestion[];
@@ -233,7 +239,7 @@ export const generateOptimizationPlan = (
 
 export const calculateOptimalInferenceSettings = (
   currentMetrics: PerformanceMetrics,
-  modelType: '2b' | '7b'
+  modelType: '2b' | '7b' | '3n'
 ): InferenceOptions => {
   const baseSettings: InferenceOptions = {
     temperature: 0.7,

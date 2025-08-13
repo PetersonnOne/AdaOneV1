@@ -107,7 +107,7 @@ export const isValidResponseTime = (time: number): boolean => {
 
 // Model validation
 export const isValidModelId = (id: string): boolean => {
-  const validIds = ['gemma-2b', 'gemma-7b'];
+  const validIds = ['gemma-2b', 'gemma-7b', 'gemma-3n'];
   return validIds.includes(id);
 };
 

@@ -1,4 +1,4 @@
-import { renderHook, act } from '@testing-library/react-hooks';
+import { renderHook, act } from '@testing-library/react-native';
 import { useErrorHandler } from '../useErrorHandler';
 import { errorHandler } from '../../services/ErrorHandler';
 import { createAppError, ErrorType, ErrorSeverity } from '../../types/Errors';

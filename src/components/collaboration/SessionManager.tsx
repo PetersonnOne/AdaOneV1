@@ -678,8 +678,8 @@ const styles = StyleSheet.create({
 });
 
 export default SessionManager;
-// Additi
-onal functionality for SessionManager
+
+// Additional functionality for SessionManager
 export const SessionManagerUtils = {
   calculateAnalytics: (activeSessions: CollaborationSession[], sessionHistory: CollaborationSession[]): SessionAnalytics => {
     const allSessions = [...activeSessions, ...sessionHistory];

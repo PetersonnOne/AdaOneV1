@@ -1,6 +1,29 @@
 import * as FileSystem from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
 import { ContentType } from '../types/Collaboration';
+
+// Web-compatible sharing implementation
+const Sharing = Platform.OS === 'web' ? {
+  isAvailableAsync: async () => true,
+  shareAsync: async (filePath: string) => {
+    // For web, we'll use the Web Share API or download
+    if (navigator.share) {
+      // Use Web Share API if available
+      const response = await fetch(filePath);
+      const blob = await response.blob();
+      const file = new File([blob], filePath.split('/').pop() || 'export.txt');
+      await navigator.share({ files: [file] });
+    } else {
+      // Fallback to download
+      const link = document.createElement('a');
+      link.href = filePath;
+      link.download = filePath.split('/').pop() || 'export.txt';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  }
+} : require('expo-sharing');
 
 interface ExportOptions {
   format?: 'json' | 'txt' | 'csv' | 'html' | 'md';
@@ -22,7 +45,9 @@ class FileExportService {
   private exportDirectory: string;
 
   private constructor() {
-    this.exportDirectory = `${FileSystem.documentDirectory}exports/`;
+    this.exportDirectory = Platform.OS === 'web' 
+      ? '/exports/' 
+      : `${FileSystem.documentDirectory}exports/`;
     this.ensureExportDirectoryExists();
   }
 

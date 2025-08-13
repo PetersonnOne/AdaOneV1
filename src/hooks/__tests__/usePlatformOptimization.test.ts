@@ -1,4 +1,4 @@
-import { renderHook, act } from '@testing-library/react-hooks';
+import { renderHook, act } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import { usePlatformOptimization } from '../usePlatformOptimization';
 import { platformOptimizationService } from '../../services/PlatformOptimizationService';

@@ -1,4 +1,4 @@
-import RNFS from 'react-native-fs';
+import * as FileSystem from 'expo-file-system';
 import { Platform, Share, Alert } from 'react-native';
 
 export interface FileShareOptions {
@@ -25,11 +25,11 @@ export class FileUtils {
   public static async saveAndShareFile(options: FileShareOptions): Promise<FileSaveResult> {
     try {
       // Create file path in documents directory
-      const documentsPath = RNFS.DocumentDirectoryPath;
-      const filePath = `${documentsPath}/${options.filename}`;
+      const documentsPath = FileSystem.documentDirectory;
+      const filePath = `${documentsPath}${options.filename}`;
 
       // Write content to file
-      await RNFS.writeFile(filePath, options.content, 'utf8');
+      await FileSystem.writeAsStringAsync(filePath, options.content, { encoding: FileSystem.EncodingType.UTF8 });
 
       // Share the file
       const shareResult = await Share.share({
@@ -59,14 +59,14 @@ export class FileUtils {
       let filePath: string;
 
       if (Platform.OS === 'android') {
-        // On Android, save to Downloads directory
-        filePath = `${RNFS.DownloadDirectoryPath}/${filename}`;
+        // On Android, save to Documents directory (Expo doesn't have direct Downloads access)
+        filePath = `${FileSystem.documentDirectory}${filename}`;
       } else {
         // On iOS, save to Documents directory
-        filePath = `${RNFS.DocumentDirectoryPath}/${filename}`;
+        filePath = `${FileSystem.documentDirectory}${filename}`;
       }
 
-      await RNFS.writeFile(filePath, content, 'utf8');
+      await FileSystem.writeAsStringAsync(filePath, content, { encoding: FileSystem.EncodingType.UTF8 });
 
       return {
         success: true,
@@ -86,8 +86,8 @@ export class FileUtils {
    */
   public static async getAvailableSpace(): Promise<number> {
     try {
-      const freeSpace = await RNFS.getFSInfo();
-      return freeSpace.freeSpace;
+      const freeSpace = await FileSystem.getFreeDiskStorageAsync();
+      return freeSpace;
     } catch (error) {
       console.error('Failed to get available space:', error);
       return 0;
@@ -99,7 +99,8 @@ export class FileUtils {
    */
   public static async fileExists(path: string): Promise<boolean> {
     try {
-      return await RNFS.exists(path);
+      const fileInfo = await FileSystem.getInfoAsync(path);
+      return fileInfo.exists;
     } catch (error) {
       console.error('Failed to check file existence:', error);
       return false;
@@ -111,8 +112,9 @@ export class FileUtils {
    */
   public static async deleteFile(path: string): Promise<boolean> {
     try {
-      if (await RNFS.exists(path)) {
-        await RNFS.unlink(path);
+      const fileInfo = await FileSystem.getInfoAsync(path);
+      if (fileInfo.exists) {
+        await FileSystem.deleteAsync(path);
         return true;
       }
       return false;
@@ -127,8 +129,8 @@ export class FileUtils {
    */
   public static async getFileSize(path: string): Promise<number> {
     try {
-      const stat = await RNFS.stat(path);
-      return stat.size;
+      const fileInfo = await FileSystem.getInfoAsync(path);
+      return fileInfo.size || 0;
     } catch (error) {
       console.error('Failed to get file size:', error);
       return 0;
