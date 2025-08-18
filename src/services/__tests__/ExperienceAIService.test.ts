@@ -1,4 +1,5 @@
-import ExperienceAIService from '../ExperienceAIService';
+jest.unmock('../ExperienceAIService');
+import { ExperienceAIService } from '../ExperienceAIService';
 import { ExperienceAINiche, AnalysisType, OverlayMode } from '../../types/ExperienceAI';
 
 // Mock dependencies

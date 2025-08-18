@@ -1,6 +1,46 @@
+jest.mock('react-native-fs', () => ({
+  mkdir: jest.fn(),
+  moveFile: jest.fn(),
+  copyFile: jest.fn(),
+  pathForBundle: jest.fn(),
+  pathForGroup: jest.fn(),
+  getFSInfo: jest.fn(),
+  getAllExternalFilesDirs: jest.fn(),
+  unlink: jest.fn(),
+  exists: jest.fn(),
+  stopDownload: jest.fn(),
+  resumeDownload: jest.fn(),
+  isResumable: jest.fn(),
+  stopUpload: jest.fn(),
+  completeHandlerIOS: jest.fn(),
+  readDir: jest.fn(),
+  read: jest.fn(),
+  readFile: jest.fn(),
+  readFileAssets: jest.fn(),
+  hash: jest.fn(),
+  copyFileAssets: jest.fn(),
+  copyFileAssetsIOS: jest.fn(),
+  copyAssetsVideoIOS: jest.fn(),
+  writeFile: jest.fn(),
+  appendFile: jest.fn(),
+  write: jest.fn(),
+  downloadFile: jest.fn(),
+  uploadFiles: jest.fn(),
+  touch: jest.fn(),
+  MainBundlePath: '',
+  CachesDirectoryPath: '',
+  DocumentDirectoryPath: '',
+  ExternalDirectoryPath: '',
+  ExternalStorageDirectoryPath: '',
+  TemporaryDirectoryPath: '',
+  LibraryDirectoryPath: '',
+  PicturesDirectoryPath: '',
+}));
+
 import P2PFileTransferService, { FileTransferSession, FileTransferOptions } from '../P2PFileTransferService';
 import P2PNetworkingService, { P2PDevice, P2PFileInfo } from '../P2PNetworkingService';
 import * as FileSystem from 'expo-file-system';
+import RNFS from 'react-native-fs';
 import CryptoJS from 'crypto-js';
 
 // Mock dependencies

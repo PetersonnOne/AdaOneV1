@@ -68,14 +68,13 @@ export const useAccessibility = (options: UseAccessibilityOptions = {}): UseAcce
     if (autoLoadSettings) {
       refreshSettings();
     }
-    loadSystemAccessibilityState();
-    setupSystemListeners();
+    const cleanupListeners = setupSystemListeners();
 
     return () => {
-      cleanupSystemListeners();
+      cleanupListeners();
       cleanupVoiceCommands();
     };
-  }, [autoLoadSettings]);
+  }, [autoLoadSettings, refreshSettings, setupSystemListeners, cleanupVoiceCommands]);
 
   // Load system accessibility state
   const loadSystemAccessibilityState = useCallback(async () => {
@@ -89,10 +88,6 @@ export const useAccessibility = (options: UseAccessibilityOptions = {}): UseAcce
       setIsScreenReaderEnabled(screenReader);
       setIsReduceMotionEnabled(reduceMotion);
       setIsBoldTextEnabled(boldText);
-      
-      // High contrast is managed by our service
-      const currentSettings = await accessibilityService.getSettings();
-      setIsHighContrastEnabled(currentSettings.highContrastMode);
     } catch (err) {
       console.error('Failed to load system accessibility state:', err);
     }
@@ -140,9 +135,17 @@ export const useAccessibility = (options: UseAccessibilityOptions = {}): UseAcce
     setError(null);
 
     try {
-      const currentSettings = await accessibilityService.getSettings();
+      const [currentSettings, screenReader, reduceMotion, boldText] = await Promise.all([
+        accessibilityService.getSettings(),
+        accessibilityService.isScreenReaderEnabled(),
+        accessibilityService.isReduceMotionEnabled(),
+        accessibilityService.isBoldTextEnabled(),
+      ]);
       setSettings(currentSettings);
       setIsHighContrastEnabled(currentSettings.highContrastMode);
+      setIsScreenReaderEnabled(screenReader);
+      setIsReduceMotionEnabled(reduceMotion);
+      setIsBoldTextEnabled(boldText);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load accessibility settings';
       setError(errorMessage);
@@ -195,7 +198,7 @@ export const useAccessibility = (options: UseAccessibilityOptions = {}): UseAcce
     message: string, 
     priority: 'low' | 'medium' | 'high' = 'medium'
   ): Promise<void> => {
-    if (!enableAnnouncements || !settings?.announceMessages) {
+    if (!enableAnnouncements) {
       return;
     }
 
@@ -204,10 +207,10 @@ export const useAccessibility = (options: UseAccessibilityOptions = {}): UseAcce
     } catch (err) {
       console.error('Failed to announce message:', err);
     }
-  }, [enableAnnouncements, settings]);
+  }, [enableAnnouncements]);
 
   const announceError = useCallback(async (message: string): Promise<void> => {
-    if (settings?.announceErrors) {
+    if (settings?.announceErrors && settings?.announceMessages) {
       await announce(`Error: ${message}`, 'high');
     }
   }, [announce, settings]);

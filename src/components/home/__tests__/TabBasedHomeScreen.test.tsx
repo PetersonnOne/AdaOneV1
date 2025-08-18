@@ -2,19 +2,38 @@ import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import TabBasedHomeScreen from '../TabBasedHomeScreen';
 
-// Mock the ExperienceAI types
-jest.mock('../../../types/ExperienceAI', () => ({
-  ExperienceAINiches: [
-    {
-      id: 'test-experience-niche',
-      title: 'Test Experience Niche',
-      description: 'Test experience description',
-      icon: '🧪',
-      category: 'test',
-      analysisTypes: [],
-      requiresSpecialPermissions: false,
-    },
-  ],
+// Mock native modules and services first
+jest.mock('../../../native/GemmaModule', () => ({
+  __esModule: true,
+  default: {
+    loadModel: jest.fn().mockResolvedValue({ success: true, loadTimeMs: 50 }),
+    inferText: jest.fn().mockResolvedValue({ text: 'Mocked inference', responseTimeMs: 20 }),
+    inferImage: jest.fn().mockResolvedValue({ text: 'Mocked image analysis', responseTimeMs: 30 }),
+    startAudioStream: jest.fn().mockResolvedValue({ message: 'Stream started' }),
+    pushAudioFrame: jest.fn().mockResolvedValue(true),
+    stopAudioStream: jest.fn().mockResolvedValue(undefined),
+    inferMultimodal: jest.fn().mockResolvedValue({ text: 'Mocked multimodal output', responseTimeMs: 40 }),
+    getPerformanceMetrics: jest.fn().mockResolvedValue({ frameProcessingTimeMs: 10, memoryUsageMB: 100, batteryImpactLevel: 'low' }),
+  },
+  GemmaModuleHelper: {
+    addEventListener: jest.fn(() => ({ remove: jest.fn() })),
+  },
+}));
+
+jest.mock('../../../native/GemmaNative', () => ({
+  __esModule: true,
+  default: {
+    startAudioStream: jest.fn().mockResolvedValue(undefined),
+    stopAudioStream: jest.fn().mockResolvedValue(undefined),
+  },
+  EVENTS: {},
+}));
+
+jest.mock('../../../utils/gemmaInitializer', () => ({
+  gemmaInitializer: {
+    getStatus: jest.fn(() => ({ isModelLoaded: true })),
+    initialize: jest.fn().mockResolvedValue({ success: true, loadTimeMs: 100 }),
+  },
 }));
 
 // Mock hooks

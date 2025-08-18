@@ -13,7 +13,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ExperienceAINiche, ExperienceAINiches } from '../../types/ExperienceAI';
 import { AIPersona } from '../../types/Persona';
-import PersonaManager from '../../services/PersonaManager';
 import { useCollaborationOptimization } from '../../hooks/useCollaborationOptimization';
 import { usePrivacyControls } from '../../hooks/usePrivacyControls';
 import { useCameraOptimization } from '../../hooks/useCameraOptimization';

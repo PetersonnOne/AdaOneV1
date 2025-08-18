@@ -1,6 +1,6 @@
 import PersonaAwareCameraService, { PersonaAwareCameraUtils } from '../PersonaAwareCameraService';
-import ExperienceAIService from '../ExperienceAIService';
-import PersonaManager from '../PersonaManager';
+import { ExperienceAIService } from '../ExperienceAIService';
+import { PersonaManager } from '../PersonaManager';
 import {
   AnalysisResult,
   CameraFrame,

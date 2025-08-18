@@ -432,4 +432,4 @@ class PersonaManager {
   }
 }
 
-export default PersonaManager;
+export { PersonaManager };

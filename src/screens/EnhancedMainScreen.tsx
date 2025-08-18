@@ -15,7 +15,7 @@ import { ContentSharingHub } from '../components/collaboration/ContentSharingHub
 import { PrivacyControls } from '../components/PrivacyControls';
 import { ExperienceAINiche } from '../types/ExperienceAI';
 import { AIPersona } from '../types/Persona';
-import PersonaManager from '../services/PersonaManager';
+import { PersonaManager } from '../services/PersonaManager';
 import { useCollaborationOptimization } from '../hooks/useCollaborationOptimization';
 import { usePrivacyControls } from '../hooks/usePrivacyControls';
 import { useCameraOptimization } from '../hooks/useCameraOptimization';

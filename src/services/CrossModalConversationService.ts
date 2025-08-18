@@ -4,7 +4,7 @@ import CryptoJS from 'crypto-js';
 import { Message, Conversation } from '../types/Conversation';
 import { AIPersona } from '../types/Persona';
 import { AnalysisResult } from '../types/ExperienceAI';
-import PersonaManager from './PersonaManager';
+import { PersonaManager } from './PersonaManager';
 import ConversationHistoryService from './ConversationHistoryService';
 
 interface CrossModalMessage extends Message {
@@ -123,7 +123,7 @@ enum TransitionTrigger {
   CONTEXT_AWARE = 'context_aware'
 }
 
-class CrossModalConversationService extends EventEmitter {
+export class CrossModalConversationService extends EventEmitter {
   private static instance: CrossModalConversationService;
   private personaManager: PersonaManager;
   private conversationHistory: ConversationHistoryService;
@@ -738,5 +738,3 @@ class CrossModalConversationService extends EventEmitter {
     this.removeAllListeners();
   }
 }
-
-export default CrossModalConversationService;

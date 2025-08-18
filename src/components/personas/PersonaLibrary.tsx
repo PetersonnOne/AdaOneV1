@@ -8,7 +8,7 @@ import {
   Alert,
 } from 'react-native';
 import { AIPersona } from '../../types/Persona';
-import PersonaManager from '../../services/PersonaManager';
+import { PersonaManager } from '../../services/PersonaManager';
 
 interface PersonaLibraryProps {
   onPersonaSelect: (persona: AIPersona) => void;

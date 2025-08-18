@@ -44,22 +44,22 @@ jest.mock('../../../styles', () => ({
 // Mock Alert
 jest.spyOn(Alert, 'alert');
 
-describe('SessionManager', () => {
-  const mockParticipant: Participant = {
-    id: 'participant-1',
-    name: 'John Doe',
-    role: 'student',
-    deviceId: 'device-1',
-    connectionStatus: 'connected',
-    joinTime: new Date('2024-01-01T10:00:00Z'),
-    permissions: {
-      canShare: true,
-      canReceive: true,
-      canModerate: false,
-      canViewAnalytics: false,
-    },
-  };
+const mockParticipant: Participant = {
+  id: 'participant-1',
+  name: 'John Doe',
+  role: 'student',
+  deviceId: 'device-1',
+  connectionStatus: 'connected',
+  joinTime: new Date('2024-01-01T10:00:00Z'),
+  permissions: {
+    canShare: true,
+    canReceive: true,
+    canModerate: false,
+    canViewAnalytics: false,
+  },
+};
 
+describe('SessionManager', () => {
   const mockSession: CollaborationSession = {
     id: 'session-1',
     type: 'teacher_student',

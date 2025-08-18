@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events';
-import PersonaManager from './PersonaManager';
-import ExperienceAIService from './ExperienceAIService';
+import { PersonaManager } from './PersonaManager';
+import { ExperienceAIService } from './ExperienceAIService';
 import { collaborationOptimizer } from './CollaborationOptimizer';
 import { cameraProcessingOptimizer } from './CameraProcessingOptimizer';
 import { privacyControlService } from './PrivacyControlService';

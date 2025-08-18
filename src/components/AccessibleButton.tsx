@@ -4,9 +4,9 @@ import { useAccessibility } from '../hooks/useAccessibility';
 import { accessibleButtonStyles } from '../styles/accessibility';
 
 // Helper function to get minimum touch target size for accessibility
-const getMinimumTouchTarget = () => ({
-  minWidth: 44,
-  minHeight: 44,
+const calculateMinimumTouchTarget = () => ({
+  width: 44,
+  height: 44,
 });
 
 export interface AccessibleButtonProps {
@@ -39,7 +39,6 @@ export const AccessibleButton: React.FC<AccessibleButtonProps> = ({
   const { 
     settings, 
     isHighContrastEnabled, 
-    getMinimumTouchTarget,
     announce 
   } = useAccessibility();
 
@@ -59,7 +58,7 @@ export const AccessibleButton: React.FC<AccessibleButtonProps> = ({
     textSize: settings?.textSize,
   });
 
-  const touchTarget = getMinimumTouchTarget();
+  const touchTarget = calculateMinimumTouchTarget();
 
   const accessibilityState = {
     disabled: disabled || loading,

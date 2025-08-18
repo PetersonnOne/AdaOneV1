@@ -3,7 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { ChatInterface } from '../components/ChatInterface';
 import { useChat } from '../hooks/useChat';
 import { AIPersona } from '../types/Persona';
-import PersonaManager from '../services/PersonaManager';
+import { PersonaManager } from '../services/PersonaManager';
 import { gemmaService } from '../services/GemmaService';
 import { gemmaInitializer } from '../utils/gemmaInitializer';
 

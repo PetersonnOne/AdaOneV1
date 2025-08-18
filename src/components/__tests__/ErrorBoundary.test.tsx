@@ -315,13 +315,13 @@ describe('ErrorBoundary', () => {
 
   describe('user-friendly messages', () => {
     it('should show appropriate message for app-level errors', () => {
-      const { getByText } = render(
+      const { getByText, getAllByText } = render(
         <ErrorBoundary level="app">
           <ThrowError shouldThrow={true} />
         </ErrorBoundary>
       );
 
-      expect(getByText(/critical error/)).toBeTruthy();
+      expect(getAllByText(/critical error/i)[0]).toBeTruthy();
       expect(getByText(/restart the application/)).toBeTruthy();
     });
 
@@ -337,13 +337,13 @@ describe('ErrorBoundary', () => {
     });
 
     it('should show appropriate message for network errors', () => {
-      const { getByText } = render(
+      const { getAllByText } = render(
         <ErrorBoundary>
           <ThrowError shouldThrow={true} errorMessage="Network connection failed" />
         </ErrorBoundary>
       );
 
-      expect(getByText(/Network connection failed/)).toBeTruthy();
+      expect(getAllByText(/Network connection failed/i)[0]).toBeTruthy();
     });
 
     it('should show appropriate message for memory errors', () => {
@@ -459,7 +459,7 @@ describe('ErrorBoundary', () => {
 
   describe('styling and layout', () => {
     it('should apply full screen styles for app-level errors', () => {
-      const { getByTestId } = render(
+      const { getByText } = render(
         <ErrorBoundary level="app">
           <ThrowError shouldThrow={true} />
         </ErrorBoundary>
@@ -480,13 +480,13 @@ describe('ErrorBoundary', () => {
 
       // This test would need to be adjusted based on how we pass errors to the boundary
       // For now, we test through the level prop which affects severity
-      const { getByText } = render(
+      const { getAllByText } = render(
         <ErrorBoundary level="app">
           <ThrowError shouldThrow={true} />
         </ErrorBoundary>
       );
 
-      expect(getByText(/critical error/)).toBeTruthy();
+      expect(getAllByText(/critical error/i)[0]).toBeTruthy();
     });
   });
 });

@@ -4,7 +4,7 @@ export * from './AccessibilityHelp';
 export { default as AccessibleButton } from './AccessibleButton';
 export { default as AccessibleTextInput } from './AccessibleTextInput';
 export * from './BackgroundProcessingManager';
-export * from './MemoryMonitor';
+export { default as MemoryMonitor } from './MemoryMonitor';
 export * from './NotificationManager';
 export * from './PlatformSpecificUI';
 export * from './ChatInterface';

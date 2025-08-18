@@ -91,8 +91,8 @@ export const useErrorRecovery = (
 
     // Attempt auto recovery if enabled
     if (enableAutoRecovery && appError.recoverable && retryCount < maxRetries) {
-      setTimeout(() => {
-        retry();
+      setTimeout(async () => {
+        await retry();
       }, 1000); // Wait 1 second before auto retry
     }
   }, [enableReporting, enableAutoRecovery, maxRetries, retryCount, onError]);
@@ -165,6 +165,10 @@ export const useErrorRecovery = (
         
         if (onRecovery) {
           onRecovery(error, true);
+        }
+      } else {
+        if (onRecovery) {
+          onRecovery(error, false);
         }
       }
       

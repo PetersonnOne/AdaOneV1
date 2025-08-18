@@ -1,8 +1,7 @@
-import CrossModalConversationService from '../CrossModalConversationService';
-import PersonaManager from '../PersonaManager';
+import { CrossModalConversationService, InteractionMode, TransitionTrigger, TransitionReason } from '../CrossModalConversationService';
+import { PersonaManager } from '../PersonaManager';
 import ConversationHistoryService from '../ConversationHistoryService';
 import { AIPersona } from '../../types/Persona';
-import { InteractionMode, TransitionTrigger, TransitionReason } from '../CrossModalConversationService';
 
 // Mock dependencies
 jest.mock('../PersonaManager');

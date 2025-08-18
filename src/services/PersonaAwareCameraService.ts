@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events';
-import ExperienceAIService from './ExperienceAIService';
-import PersonaManager from './PersonaManager';
+import { ExperienceAIService } from './ExperienceAIService';
+import { PersonaManager } from './PersonaManager';
 import {
   AnalysisResult,
   CameraFrame,

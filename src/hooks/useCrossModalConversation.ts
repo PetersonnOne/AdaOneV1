@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import CrossModalConversationService from '../services/CrossModalConversationService';
 import {
+  CrossModalConversationService,
   ConversationContext,
   ConversationSuggestion,
   ModeTransition,
@@ -299,5 +299,3 @@ export const useCrossModalConversation = (
     clearError,
   };
 };
-
-export default useCrossModalConversation;

@@ -1,8 +1,9 @@
 import { collaborationOptimizer } from '../../services/CollaborationOptimizer';
 import { cameraProcessingOptimizer } from '../../services/CameraProcessingOptimizer';
-import PersonaManager from '../../services/PersonaManager';
-import ExperienceAIService from '../../services/ExperienceAIService';
+import { PersonaManager } from '../../services/PersonaManager';
+import { ExperienceAIService } from '../../services/ExperienceAIService';
 import { privacyControlService } from '../../services/PrivacyControlService';
+import { AdaPersona } from '../../types/Persona';
 
 // Mock dependencies
 jest.mock('expo-camera', () => ({
@@ -15,19 +16,17 @@ jest.mock('../../services/TextToSpeechService', () => ({
   }))
 }));
 
-jest.mock('@react-native-async-storage/async-storage', () => ({
-  getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn(),
-  getAllKeys: jest.fn(), multiGet: jest.fn(), multiSet: jest.fn(), multiRemove: jest.fn()
-}));
-
 describe('P2P Sharing and Session Management Integration', () => {
   let personaManager: PersonaManager;
   let experienceAIService: ExperienceAIService;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     personaManager = PersonaManager.getInstance();
     experienceAIService = ExperienceAIService.getInstance();
     jest.clearAllMocks();
+
+    // Set a default active persona for all tests in this suite
+    await personaManager.setActivePersona(AdaPersona.id);
   });
 
   describe('Peer-to-Peer Content Sharing', () => {

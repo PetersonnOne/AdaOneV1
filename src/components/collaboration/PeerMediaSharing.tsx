@@ -687,8 +687,9 @@ export const PeerMediaSharing: React.FC<PeerMediaSharingProps> = ({
       </Modal>
     </View>
   );
-};c
-onst styles = StyleSheet.create({
+};
+
+const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F8F9FA',

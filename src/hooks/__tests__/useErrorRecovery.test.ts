@@ -1,4 +1,4 @@
-import { renderHook, act } from '@testing-library/react-native';
+import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { useErrorRecovery } from '../useErrorRecovery';
 import { errorHandler } from '../../services/ErrorHandler';
 import { createAppError, ErrorType, ErrorSeverity } from '../../types/Errors';
@@ -463,14 +463,10 @@ describe('useErrorRecovery', () => {
       // Fast-forward timer to trigger auto recovery
       act(() => {
         jest.advanceTimersByTime(1000);
+        jest.runOnlyPendingTimers();
       });
 
-      // Wait for auto recovery to complete
-      await act(async () => {
-        await new Promise(resolve => setTimeout(resolve, 0));
-      });
-
-      expect(result.current.error).toBeNull();
+      await waitFor(() => expect(result.current.error).toBeNull());
       
       jest.useRealTimers();
     });
@@ -491,14 +487,13 @@ describe('useErrorRecovery', () => {
       expect(result.current.error).toBeTruthy();
 
       // Fast-forward timer
-      act(() => {
-        jest.advanceTimersByTime(2000);
-      });
+      jest.advanceTimersByTime(2000);
 
       // Error should still exist
       expect(result.current.error).toBeTruthy();
       expect(operation).toHaveBeenCalledTimes(1); // No retry
       
+      jest.runAllTimers();
       jest.useRealTimers();
     });
   });

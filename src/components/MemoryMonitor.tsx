@@ -1,5 +1,207 @@
-import Reassibi
-lityLabel="Optimize memory usage"
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Modal,
+  ScrollView,
+  ActivityIndicator,
+} from 'react-native';
+import { colors, spacing, typography } from '../../styles';
+import { useMemoryManager } from '../../hooks/useMemoryManager';
+import { MemoryInfo } from '../../types/PerformanceMetrics';
+import AccessibleButton from './AccessibleButton';
+
+interface MemoryMonitorProps {
+  style?: object;
+  mode?: 'compact' | 'detailed';
+  thresholds?: {
+    warning: number;
+    critical: number;
+  };
+  onPress?: () => void;
+}
+
+const MemoryMonitor: React.FC<MemoryMonitorProps> = ({
+  style,
+  mode = 'compact',
+  thresholds,
+  onPress,
+}) => {
+  const {
+    memoryInfo,
+    isMonitoring,
+    memoryLeaks,
+    startMonitoring,
+    stopMonitoring,
+    optimizeMemory,
+    forceGarbageCollection,
+  } = useMemoryManager({ thresholds });
+
+  const [showDetailedView, setShowDetailedView] = useState(mode === 'detailed');
+  const [isOptimizing, setIsOptimizing] = useState(false);
+
+  useEffect(() => {
+    startMonitoring();
+    return () => {
+      stopMonitoring();
+    };
+  }, [startMonitoring, stopMonitoring]);
+
+  const formatBytes = (bytes: number, decimals = 2) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+  };
+
+  const getMemoryPressureColor = (pressure: 'low' | 'medium' | 'high' | 'critical') => {
+    switch (pressure) {
+      case 'low':
+        return '#28a745';
+      case 'medium':
+        return '#ffc107';
+      case 'high':
+        return '#fd7e14';
+      case 'critical':
+        return '#dc3545';
+      default:
+        return '#6c757d';
+    }
+  };
+
+  const handleOptimizeMemory = async () => {
+    setIsOptimizing(true);
+    await optimizeMemory();
+    setIsOptimizing(false);
+  };
+
+  const handleGarbageCollection = async () => {
+    await forceGarbageCollection();
+  };
+
+  const renderCompactView = () => {
+    if (!memoryInfo) {
+      return (
+        <View style={[styles.compactContainer, style]}>
+          <Text style={styles.loadingText}>Loading...</Text>
+        </View>
+      );
+    }
+
+    const usagePercentage = (memoryInfo.usedMemory / memoryInfo.totalMemory) * 100;
+
+    return (
+      <TouchableOpacity onPress={onPress || (() => setShowDetailedView(true))} style={[styles.compactContainer, style]}>
+        <View style={styles.compactContent}>
+          <Text style={styles.compactTitle}>Memory</Text>
+          <Text style={styles.compactValue}>{formatBytes(memoryInfo.usedMemory)}</Text>
+        </View>
+        <View style={styles.pressureIndicator}>
+          <View
+            style={[
+              styles.pressureBar,
+              {
+                width: `${usagePercentage}%`,
+                backgroundColor: getMemoryPressureColor(memoryInfo.memoryPressure),
+              },
+            ]}
+          />
+        </View>
+        {memoryLeaks.length > 0 && (
+          <View style={styles.leakIndicator}>
+            <Text style={styles.leakText}>{memoryLeaks.length}</Text>
+          </View>
+        )}
+      </TouchableOpacity>
+    );
+  };
+
+  const renderDetailedModal = () => {
+    return (
+      <Modal
+        visible={showDetailedView && mode === 'compact'}
+        animationType="slide"
+        onRequestClose={() => setShowDetailedView(false)}
+      >
+        <View style={styles.modalContainer}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Memory Monitor</Text>
+            <TouchableOpacity onPress={() => setShowDetailedView(false)} style={styles.closeButton}>
+              <Text style={styles.closeButtonText}>×</Text>
+            </TouchableOpacity>
+          </View>
+          <ScrollView style={styles.modalContent}>
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Current Usage</Text>
+              {memoryInfo ? (
+                <View style={styles.memoryStats}>
+                  <View style={styles.statRow}>
+                    <Text style={styles.statLabel}>Used Memory</Text>
+                    <Text style={styles.statValue}>{formatBytes(memoryInfo.usedMemory)}</Text>
+                  </View>
+                  <View style={styles.statRow}>
+                    <Text style={styles.statLabel}>Total Memory</Text>
+                    <Text style={styles.statValue}>{formatBytes(memoryInfo.totalMemory)}</Text>
+                  </View>
+                  <View style={styles.statRow}>
+                    <Text style={styles.statLabel}>Memory Pressure</Text>
+                    <Text style={[styles.statValue, { color: getMemoryPressureColor(memoryInfo.memoryPressure) }]}>
+                      {memoryInfo.memoryPressure.toUpperCase()}
+                    </Text>
+                  </View>
+                  <View style={styles.memoryBarContainer}>
+                    <View style={styles.memoryBar}>
+                      <View
+                        style={[
+                          styles.memoryBarFill,
+                          {
+                            width: `${(memoryInfo.usedMemory / memoryInfo.totalMemory) * 100}%`,
+                            backgroundColor: getMemoryPressureColor(memoryInfo.memoryPressure),
+                          },
+                        ]}
+                      />
+                    </View>
+                    <Text style={styles.memoryBarLabel}>
+                      {((memoryInfo.usedMemory / memoryInfo.totalMemory) * 100).toFixed(1)}% Used
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <ActivityIndicator size="large" color={colors.primary} />
+              )}
+            </View>
+
+            {memoryLeaks.length > 0 && (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Memory Leaks ({memoryLeaks.length})</Text>
+                {memoryLeaks.map((leak, index) => (
+                  <View key={index} style={styles.leakItem}>
+                    <Text style={styles.leakComponent}>{leak.component}</Text>
+                    <Text style={styles.leakDetails}>
+                      Instances: {leak.instanceCount}, Size: {formatBytes(leak.size)}
+                    </Text>
+                    <Text style={styles.leakTimestamp}>
+                      First detected: {new Date(leak.timestamp).toLocaleString()}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Actions</Text>
+              <View style={styles.actionButtons}>
+                <AccessibleButton
+                  title={isOptimizing ? 'Optimizing...' : 'Optimize Memory'}
+                  onPress={handleOptimizeMemory}
+                  disabled={isOptimizing}
+                  variant="primary"
+                  style={styles.actionButton}
+                  accessibilityLabel="Optimize memory usage"
                 />
                 
                 <AccessibleButton

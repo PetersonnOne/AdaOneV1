@@ -1,5 +1,11 @@
 import '@testing-library/jest-native/extend-expect';
 
+// Keep a reference to the original timer functions
+const originalSetTimeout = global.setTimeout;
+const originalClearTimeout = global.clearTimeout;
+const originalSetInterval = global.setInterval;
+const originalClearInterval = global.clearInterval;
+
 // Mock console methods to reduce noise in tests
 global.console = {
   ...console,
@@ -19,16 +25,15 @@ global.fetch = jest.fn().mockResolvedValue({
   text: jest.fn().mockResolvedValue(''),
 });
 
-// Mock timers
+// Mock timers to avoid recursion and execute immediately.
 global.setTimeout = jest.fn().mockImplementation((callback, delay) => {
-  return setTimeout(callback, 0); // Execute immediately in tests
+  return originalSetTimeout(callback, 0); // Execute immediately in tests
 });
-
-global.clearTimeout = jest.fn();
+global.clearTimeout = jest.fn().mockImplementation(id => originalClearTimeout(id));
 global.setInterval = jest.fn().mockImplementation((callback, delay) => {
-  return setInterval(callback, 0); // Execute immediately in tests
+  return originalSetInterval(callback, 0); // Execute immediately in tests
 });
-global.clearInterval = jest.fn();
+global.clearInterval = jest.fn().mockImplementation(id => originalClearInterval(id));
 
 // Mock localStorage for web compatibility
 Object.defineProperty(window, 'localStorage', {
@@ -227,23 +232,29 @@ jest.mock('./services/StorageService', () => ({
 
 jest.mock('./services/PersonaManager', () => ({
   __esModule: true,
-  default: {
-    initialize: jest.fn().mockResolvedValue(undefined),
-    getPersona: jest.fn().mockResolvedValue({
-      id: 'ada-v1',
-      name: 'Ada',
-      description: 'Test persona'
-    }),
-    createCustomPersona: jest.fn().mockResolvedValue({
-      id: 'custom-1',
-      name: 'Custom',
-      description: 'Custom persona'
-    }),
-    updatePersona: jest.fn().mockResolvedValue(undefined),
-    deletePersona: jest.fn().mockResolvedValue(undefined),
-    getAvailablePersonas: jest.fn().mockResolvedValue([]),
-    setActivePersona: jest.fn().mockResolvedValue(undefined),
-    getActivePersona: jest.fn().mockResolvedValue(null),
+  PersonaManager: {
+    getInstance: jest.fn(() => ({
+      initialize: jest.fn().mockResolvedValue(undefined),
+      getPersona: jest.fn().mockResolvedValue({
+        id: 'ada-v1',
+        name: 'Ada',
+        description: 'Test persona'
+      }),
+      createCustomPersona: jest.fn().mockResolvedValue({
+        id: 'custom-1',
+        name: 'Custom',
+        description: 'Custom persona'
+      }),
+      updatePersona: jest.fn().mockResolvedValue(undefined),
+      deletePersona: jest.fn().mockResolvedValue(undefined),
+      getAvailablePersonas: jest.fn().mockResolvedValue([]),
+      setActivePersona: jest.fn().mockResolvedValue(undefined),
+      getActivePersona: jest.fn().mockResolvedValue(null),
+      validatePersonaConfig: jest.fn(() => ({ isValid: true, errors: [], warnings: [] })),
+      trackPersonaUsage: jest.fn().mockResolvedValue(undefined),
+      getPersonaAnalytics: jest.fn().mockResolvedValue({}),
+      getUsageStatistics: jest.fn().mockResolvedValue({}),
+    })),
   },
 }));
 
@@ -941,4 +952,44 @@ jest.mock('react-native', () => ({
     watchKeys: jest.fn(() => ({ remove: jest.fn() })),
     clearWatch: jest.fn(),
   },
+}));
+
+// Mock react-native-fs
+jest.mock('react-native-fs', () => ({
+  mkdir: jest.fn(),
+  moveFile: jest.fn(),
+  copyFile: jest.fn(),
+  pathForBundle: jest.fn(),
+  pathForGroup: jest.fn(),
+  getFSInfo: jest.fn(),
+  getAllExternalFilesDirs: jest.fn(),
+  unlink: jest.fn(),
+  exists: jest.fn(),
+  stopDownload: jest.fn(),
+  resumeDownload: jest.fn(),
+  isResumable: jest.fn(),
+  stopUpload: jest.fn(),
+  completeHandlerIOS: jest.fn(),
+  readDir: jest.fn(),
+  read: jest.fn(),
+  readFile: jest.fn(),
+  readFileAssets: jest.fn(),
+  hash: jest.fn(),
+  copyFileAssets: jest.fn(),
+  copyFileAssetsIOS: jest.fn(),
+  copyAssetsVideoIOS: jest.fn(),
+  writeFile: jest.fn(),
+  appendFile: jest.fn(),
+  write: jest.fn(),
+  downloadFile: jest.fn(),
+  uploadFiles: jest.fn(),
+  touch: jest.fn(),
+  MainBundlePath: '',
+  CachesDirectoryPath: '',
+  DocumentDirectoryPath: '',
+  ExternalDirectoryPath: '',
+  ExternalStorageDirectoryPath: '',
+  TemporaryDirectoryPath: '',
+  LibraryDirectoryPath: '',
+  PicturesDirectoryPath: '',
 }));

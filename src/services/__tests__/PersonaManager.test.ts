@@ -1,4 +1,6 @@
-import PersonaManager from '../PersonaManager';
+jest.unmock('../PersonaManager');
+
+import { PersonaManager } from '../PersonaManager';
 import { AIPersona, PersonalityTraits, ExpertiseDomain } from '../../types/Persona';
 
 // Mock AsyncStorage

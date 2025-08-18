@@ -1,6 +1,6 @@
 import { collaborationOptimizer } from '../../services/CollaborationOptimizer';
-import PersonaManager from '../../services/PersonaManager';
-import ExperienceAIService from '../../services/ExperienceAIService';
+import { PersonaManager } from '../../services/PersonaManager';
+import { ExperienceAIService } from '../../services/ExperienceAIService';
 import { privacyControlService } from '../../services/PrivacyControlService';
 import { AnalysisType, ExperienceAINiche } from '../../types/ExperienceAI';
 

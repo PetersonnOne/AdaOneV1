@@ -15,7 +15,7 @@ import {
   ExpertiseDomain, 
   AIPersona 
 } from '../../types/Persona';
-import PersonaManager from '../../services/PersonaManager';
+import { PersonaManager } from '../../services/PersonaManager';
 
 interface PersonaCustomizerProps {
   existingPersona?: AIPersona;

@@ -1,4 +1,4 @@
-import { renderHook, act } from '@testing-library/react-native';
+import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { useAccessibility } from '../useAccessibility';
 import { accessibilityService } from '../../services/AccessibilityService';
@@ -81,13 +81,12 @@ describe('useAccessibility', () => {
     });
 
     it('should auto-load settings when enabled', async () => {
-      const { result, waitForNextUpdate } = renderHook(() => 
+      const { result } = renderHook(() =>
         useAccessibility({ autoLoadSettings: true })
       );
 
-      await waitForNextUpdate();
+      await waitFor(() => expect(result.current.settings).toEqual(mockSettings));
 
-      expect(result.current.settings).toEqual(mockSettings);
       expect(mockAccessibilityService.getSettings).toHaveBeenCalled();
     });
 
@@ -96,13 +95,13 @@ describe('useAccessibility', () => {
       mockAccessibilityService.isReduceMotionEnabled.mockResolvedValue(true);
       mockAccessibilityService.isBoldTextEnabled.mockResolvedValue(true);
 
-      const { result, waitForNextUpdate } = renderHook(() => useAccessibility());
+      const { result } = renderHook(() => useAccessibility());
 
-      await waitForNextUpdate();
-
-      expect(result.current.isScreenReaderEnabled).toBe(true);
-      expect(result.current.isReduceMotionEnabled).toBe(true);
-      expect(result.current.isBoldTextEnabled).toBe(true);
+      await waitFor(() => {
+        expect(result.current.isScreenReaderEnabled).toBe(true);
+        expect(result.current.isReduceMotionEnabled).toBe(true);
+        expect(result.current.isBoldTextEnabled).toBe(true);
+      });
     });
 
     it('should set up system event listeners', () => {
@@ -151,8 +150,8 @@ describe('useAccessibility', () => {
     });
 
     it('should update settings', async () => {
-      const { result, waitForNextUpdate } = renderHook(() => useAccessibility());
-      await waitForNextUpdate(); // Wait for initial load
+      const { result } = renderHook(() => useAccessibility());
+      await waitFor(() => expect(result.current.settings).not.toBeNull());
 
       const newSettings = { textSize: 'large' as const, highContrastMode: true };
       const updatedSettings = { ...mockSettings, ...newSettings };
@@ -168,8 +167,8 @@ describe('useAccessibility', () => {
     });
 
     it('should handle settings update error', async () => {
-      const { result, waitForNextUpdate } = renderHook(() => useAccessibility());
-      await waitForNextUpdate();
+      const { result } = renderHook(() => useAccessibility());
+      await waitFor(() => expect(result.current.settings).not.toBeNull());
 
       const error = new Error('Update failed');
       mockAccessibilityService.updateSettings.mockRejectedValue(error);
@@ -186,8 +185,8 @@ describe('useAccessibility', () => {
     });
 
     it('should reset settings', async () => {
-      const { result, waitForNextUpdate } = renderHook(() => useAccessibility());
-      await waitForNextUpdate();
+      const { result } = renderHook(() => useAccessibility());
+      await waitFor(() => expect(result.current.settings).not.toBeNull());
 
       await act(async () => {
         await result.current.resetSettings();
@@ -198,10 +197,10 @@ describe('useAccessibility', () => {
     });
 
     it('should announce settings updates when enabled', async () => {
-      const { result, waitForNextUpdate } = renderHook(() => 
+      const { result } = renderHook(() =>
         useAccessibility({ enableAnnouncements: true })
       );
-      await waitForNextUpdate();
+      await waitFor(() => expect(result.current.settings).not.toBeNull());
 
       await act(async () => {
         await result.current.updateSettings({ textSize: 'large' });
@@ -216,10 +215,10 @@ describe('useAccessibility', () => {
 
   describe('announcements', () => {
     it('should announce messages', async () => {
-      const { result, waitForNextUpdate } = renderHook(() => 
+      const { result } = renderHook(() =>
         useAccessibility({ enableAnnouncements: true })
       );
-      await waitForNextUpdate();
+      await waitFor(() => expect(result.current.settings).not.toBeNull());
 
       await act(async () => {
         await result.current.announce('Test message', 'medium');
@@ -232,10 +231,10 @@ describe('useAccessibility', () => {
     });
 
     it('should not announce when disabled', async () => {
-      const { result, waitForNextUpdate } = renderHook(() => 
+      const { result } = renderHook(() =>
         useAccessibility({ enableAnnouncements: false })
       );
-      await waitForNextUpdate();
+      await waitFor(() => expect(result.current.settings).not.toBeNull());
 
       await act(async () => {
         await result.current.announce('Test message');
@@ -245,8 +244,8 @@ describe('useAccessibility', () => {
     });
 
     it('should announce errors with high priority', async () => {
-      const { result, waitForNextUpdate } = renderHook(() => useAccessibility());
-      await waitForNextUpdate();
+      const { result } = renderHook(() => useAccessibility());
+      await waitFor(() => expect(result.current.settings).not.toBeNull());
 
       await act(async () => {
         await result.current.announceError('Error message');
@@ -259,8 +258,8 @@ describe('useAccessibility', () => {
     });
 
     it('should announce success with medium priority', async () => {
-      const { result, waitForNextUpdate } = renderHook(() => useAccessibility());
-      await waitForNextUpdate();
+      const { result } = renderHook(() => useAccessibility());
+      await waitFor(() => expect(result.current.settings).not.toBeNull());
 
       await act(async () => {
         await result.current.announceSuccess('Success message');
@@ -279,8 +278,8 @@ describe('useAccessibility', () => {
       };
       mockAccessibilityService.getSettings.mockResolvedValue(settingsWithoutErrorAnnouncements);
 
-      const { result, waitForNextUpdate } = renderHook(() => useAccessibility());
-      await waitForNextUpdate();
+      const { result } = renderHook(() => useAccessibility());
+      await waitFor(() => expect(result.current.settings).not.toBeNull());
 
       await act(async () => {
         await result.current.announceError('Error message');

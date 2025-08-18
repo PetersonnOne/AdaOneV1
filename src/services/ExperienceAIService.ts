@@ -7,7 +7,7 @@ import {
   OverlayMode 
 } from '../types/ExperienceAI';
 import TextToSpeechService from './TextToSpeechService';
-import PersonaManager from './PersonaManager';
+import { PersonaManager } from './PersonaManager';
 
 class ExperienceAIService {
   private static instance: ExperienceAIService;
@@ -166,4 +166,4 @@ class ExperienceAIService {
   }
 }
 
-export default ExperienceAIService;
+export { ExperienceAIService };

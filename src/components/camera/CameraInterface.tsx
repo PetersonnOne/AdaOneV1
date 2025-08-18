@@ -10,7 +10,7 @@ import {
 import { Camera, CameraType } from 'expo-camera';
 import { ExperienceAINiche, AnalysisResult, OverlayElement } from '../../types/ExperienceAI';
 import { AIPersona } from '../../types/Persona';
-import ExperienceAIService from '../../services/ExperienceAIService';
+import { ExperienceAIService } from '../../services/ExperienceAIService';
 import TextToSpeechService from '../../services/TextToSpeechService';
 import HapticFeedbackService from '../../services/HapticFeedbackService';
 import TutorialService from '../../services/TutorialService';
